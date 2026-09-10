@@ -1,12 +1,15 @@
 /* Improved Service Worker — robust caching, offline fallback, and runtime strategies */
 const CACHE_VERSION = 'v3.5.0';
-const CACHE_BUILD = '20261205.release-3.5.0.1';
+const CACHE_BUILD = '20261205.intelligence-enhancements.1';
 const CACHE_PREFIX = 'nexcore-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}-${CACHE_BUILD}`;
 const IMAGE_CACHE_PREFIX = 'nexcore-images-';
 const IMAGE_CACHE = `${IMAGE_CACHE_PREFIX}${CACHE_VERSION}-${CACHE_BUILD}`;
 
 const PRECACHE_URLS = [
+  '/assets/css/intelligence.css',
+  '/assets/js/intelligence-core.js',
+  '/assets/js/intelligence.js',
   '/careers',
   '/careers.html',
   '/ar/careers',
@@ -217,6 +220,10 @@ self.addEventListener('fetch', (event) => {
   if (url.hostname === 'www.youtube-nocookie.com' || url.hostname.endsWith('.youtube.com') || url.hostname.endsWith('.googlevideo.com')) {
     return;
   }
+
+  // Intelligence manages short-lived public search caching itself. Never persist
+  // AI usage responses or serve an old catalogue indefinitely from the PWA cache.
+  if (url.origin === self.location.origin && url.pathname === '/api/ai') return;
 
   // Navigation requests (HTML): network-first with fallback to cache => good for SPAs and content updates
   if (request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')) {

@@ -76,7 +76,8 @@ async function run() {
   const config = getAiConfig(validEnv);
   assert.deepStrictEqual(missingRequiredConfig(config), []);
   assert.deepStrictEqual(missingRequiredConfig(getAiConfig({})), ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]);
-  assert.strictEqual(config.chat.disabled, true, "Chat must remain disabled during modularization");
+  assert.strictEqual(config.chat.disabled, false, "Beta generation can be independently disabled");
+  assert.strictEqual(getAiConfig({ AI_CHAT_DISABLED: 'true' }).chat.disabled, true);
   assert.strictEqual(config.assist.model, "models/gemini-flash-latest");
 
   assert.strictEqual(getBearerToken({ authorization: "Bearer token-1" }), "token-1");
@@ -193,8 +194,8 @@ async function run() {
     headers: { authorization: "Bearer good-token" },
     query: { chat: "1" },
   }), disabledChatResponse);
-  assert.strictEqual(disabledChatResponse.statusCode, 503);
-  assert.strictEqual(disabledChatResponse.body.error, "NexCore Intelligence is under development");
+  assert.strictEqual(disabledChatResponse.statusCode, 400);
+  assert.strictEqual(disabledChatResponse.body.error, "Missing required field: message");
 
   const assistResponse = responseMock();
   await handler(request({

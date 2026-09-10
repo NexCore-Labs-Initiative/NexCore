@@ -12,15 +12,19 @@ const { createChatHandler } = require("../lib/ai/chat");
 const { getAiConfig, missingRequiredConfig } = require("../lib/ai/config");
 const { isGeminiQuotaError } = require("../lib/ai/gemini");
 const { applyCors } = require("../lib/ai/http");
+const { createDiscovery } = require("../lib/ai/discovery");
+const { checkRateLimit } = require("../lib/api/rateLimit");
 
 function createAiHandler({
   createClientImpl = createClient,
   GoogleGenAIImpl = GoogleGenAI,
   env = process.env,
   logger = console,
+  fetchImpl = fetch,
 } = {}) {
   const config = getAiConfig(env);
-  const handleChat = createChatHandler({ GoogleGenAI: GoogleGenAIImpl, config: config.chat, logger });
+  const discover = createDiscovery({ createClient: createClientImpl, config: config.shared, fetchImpl });
+  const handleChat = createChatHandler({ GoogleGenAI: GoogleGenAIImpl, config: config.chat, discover });
   const handleAssist = createAssistHandler({
     GoogleGenAI: GoogleGenAIImpl,
     config: { ...config.assist, geminiApiKey: config.shared.geminiApiKey },
@@ -32,7 +36,16 @@ function createAiHandler({
       applyCors(res, config.shared.allowedOrigin);
       if (req.method === "OPTIONS") return res.status(200).end();
 
-      const missing = missingRequiredConfig(config);
+      if (String(req.query?.discover || '') === '1') {
+        if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' });
+        const limit = checkRateLimit(req, { scope: 'intelligence-discovery', limit: 60 });
+        if (!limit.allowed) { res.setHeader('Retry-After', limit.retryAfter); return res.status(429).json({ code: 'rate_limited' }); }
+        res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60');
+        return res.status(200).json(await discover(req.query.q, req.query.locale, req.query.filter));
+      }
+
+      const chat = String(req.query?.chat || '') === '1';
+      const missing = missingRequiredConfig(config).filter(name => !chat || name !== 'GEMINI_API_KEY');
       if (missing.length > 0) {
         logger.error("Missing AI environment variables:", missing);
         return res.status(500).json({

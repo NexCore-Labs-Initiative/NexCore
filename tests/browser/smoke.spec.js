@@ -127,12 +127,11 @@ for (const [route, isArabic] of [["/index.html", false], ["/ar/index.html", true
 }
 
 for (const route of ["/intelligence.html", "/ar/intelligence.html"]) {
-  test(`${route} uses the pulsing Intelligence identity in its card header`, async ({ page }) => {
+  test(`${route} exposes Intelligence Beta search and capabilities`, async ({ page }) => {
     await page.goto(route, { waitUntil: "domcontentloaded" });
-    const identity = page.locator(".cc-intelligence-mark");
-    await expect(identity).toBeVisible();
-    await expect(identity.locator("svg")).toBeVisible();
-    await expect(identity).toHaveCSS("animation-name", "cc-intelligence-pulse");
+    await expect(page.locator('#intelligence-query')).toBeVisible();
+    await expect(page.locator('.intelligence-capability')).toHaveCount(4);
+    await expect(page.locator('.intelligence-eyebrow .intelligence-beta')).toBeVisible();
   });
 }
 

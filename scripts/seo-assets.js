@@ -388,7 +388,7 @@ const PAGE_PAIRS = [
       path: "/intelligence",
       title: "NexCore Intelligence | NexCore Labs",
       description:
-        "Preview NexCore Intelligence, a developing assistant experience for exploring NexCore Labs resources.",
+        "Discover NexCore projects, study resources and useful links with smart search and optional AI answers.",
       breadcrumb: "NexCore Intelligence",
     },
     ar: {
@@ -396,7 +396,7 @@ const PAGE_PAIRS = [
       path: "/ar/intelligence",
       title: "ذكاء NexCore | NexCore Labs",
       description:
-        "استعرض ذكاء NexCore، تجربة مساعد قيد التطوير لاستكشاف NexCore Labs ومواردها.",
+        "اكتشف مشاريع NexCore والموارد الدراسية والروابط المفيدة عبر البحث الذكي وإجابات الذكاء الاصطناعي الاختيارية.",
       breadcrumb: "ذكاء NexCore",
     },
   },
