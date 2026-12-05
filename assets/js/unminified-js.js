@@ -268,7 +268,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const icon = document.createElement("i");
     icon.className = "fa-solid fa-briefcase";
     icon.setAttribute("aria-hidden", "true");
-    link.append(icon, arabic ? " فرص الانضمام" : " Careers");
+    const badge = document.createElement("span");
+    badge.className = "new-badge";
+    badge.textContent = arabic ? "جديد" : "New";
+    link.append(icon, arabic ? " فرص الانضمام " : " Careers ", badge);
     const team = careersMenu.querySelector('a[href*="#team"]');
     if (team) team.after(link); else careersMenu.append(link);
   }
@@ -849,32 +852,32 @@ function initVersionHighlightBeacon({ isArabic, locale }) {
 
   const copy = isArabic ? {
     open: "ما الجديد",
-    version: "v3.4.0",
-    date: "سبتمبر 2026",
+    version: "v3.5.0",
+    date: "ديسمبر ٢٠٢٦",
     title: "ما الجديد في NexCore",
     newTag: "جديد",
     improvedTag: "تحسين",
     entries: [
-      "مركز قيادة المشاريع يجمع الإعداد والنشر والمعاينة في مساحة واحدة للمالك.",
-      "إدارة النشرة أصبحت داخل الصفحة الرئيسية مع طلبات إلغاء اشتراك تراعي الخصوصية.",
-      "أصبحت ملاحظات التواصل والنشرة والدعم أوضح عبر الأزرار والإشعارات الموحدة.",
-      "عودة ذكاء NexCore إلى قائمة Core بهوية متحركة مخصصة."
+      "استكشف تاريخ تطوير NexCore Labs بالعربية والإنجليزية عبر عرض Gource.",
+      "افتح مساحة عمل Study Hub من رابط واضح في قائمة الحساب.",
+      "اعثر على فرص الانضمام بسهولة عبر قائمة Core الموحّدة.",
+      "يؤدي سحب إذن الوسائط الخارجية إلى إيقاف فيديو التاريخ في علامات التبويب المفتوحة."
     ],
     changelog: "سجل التغييرات الكامل",
     markRead: "إخفاء",
     caughtUp: "تم الاطلاع على كل جديد"
   } : {
     open: "What's new",
-    version: "v3.4.0",
-    date: "Sep 2026",
+    version: "v3.5.0",
+    date: "Dec 2026",
     title: "What's new in NexCore",
     newTag: "New",
     improvedTag: "Improved",
     entries: [
-      "Project Command Center brings setup, publishing, and previews into one owner workspace.",
-      "Newsletter management now stays on the homepage with privacy-preserving unsubscribe requests.",
-      "Contact, newsletter, and support feedback now use clearer button and toast states.",
-      "NexCore Intelligence returns to the Core menu with a dedicated animated identity."
+      "Explore the bilingual history of NexCore Labs in a Gource video.",
+      "Open the Study Hub workspace from its labeled account-menu link.",
+      "Find Careers more easily in the consistent Core menu.",
+      "Revoking External Media permission stops playback across open tabs."
     ],
     changelog: "Full changelog",
     markRead: "Dismiss",
@@ -943,7 +946,7 @@ function initVersionHighlightBeacon({ isArabic, locale }) {
   panel.append(panelHeader, panelTitle, changelog, panelFooter);
   navContainer.appendChild(panel);
 
-  const storageKey = "nexcore_v340_read";
+  const storageKey = "nexcore_v350_read";
   let isOpen = false;
   let isRead = storage?.getItem(storageKey) === "true";
   const applyReadState = () => {
@@ -1140,7 +1143,7 @@ function filterFunction() {
     link.href = locale === "ar" ? "/ar/initiatives" : "/initiatives";
     link.dataset.initiativesNav = "true";
     link.title = locale === "ar" ? "مبادرات NexCore Labs" : "NexCore Labs Initiatives";
-    link.innerHTML = `<i class="fa-solid fa-cube" aria-hidden="true"></i> ${locale === "ar" ? "المبادرات" : "Initiatives"} <span class="new-badge">${locale === "ar" ? "جديد" : "New"}</span>`;
+    link.innerHTML = `<i class="fa-solid fa-cube" aria-hidden="true"></i> ${locale === "ar" ? "المبادرات" : "Initiatives"}`;
     if (window.location.pathname.replace(/\/$/, "") === link.getAttribute("href")) {
       link.setAttribute("aria-current", "page");
     }

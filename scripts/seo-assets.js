@@ -3,6 +3,10 @@
 const SITE_ORIGIN = "https://nexcorelabs.vercel.app";
 const OG_IMAGE =
   "https://nexcorelabs.vercel.app/assets/images/nexcorelabs-og.png";
+const HISTORY_POSTER =
+  "https://nexcorelabs.vercel.app/assets/images/development-history-poster.webp";
+const HISTORY_VIDEO_URL = "https://www.youtube.com/watch?v=YPcrsx_Ku3w";
+const HISTORY_EMBED_URL = "https://www.youtube-nocookie.com/embed/YPcrsx_Ku3w";
 
 const ORGANIZATION = {
   "@type": "Organization",
@@ -13,7 +17,10 @@ const ORGANIZATION = {
   foundingDate: "2025-09-23",
   description:
     "NexCore Labs is an independent, student-led platform helping the SQU community access useful tools, collaborate, share work, and move ideas forward.",
-  sameAs: ["https://github.com/NexCore-Labs-Initiative/NexCore"],
+  sameAs: [
+    "https://github.com/NexCore-Labs-Initiative/NexCore",
+    "https://www.youtube.com/@NexCore-Labs",
+  ],
 };
 
 const WEBSITE = {
@@ -289,6 +296,31 @@ const PAGE_PAIRS = [
     },
   },
   {
+    key: "history",
+    priority: "0.75",
+    lastmod: "2026-09-10",
+    en: {
+      file: "history.html",
+      path: "/history",
+      title: "NexCore Labs: Built Commit by Commit",
+      description:
+        "Watch the verified development history of NexCore Labs unfold across 701 commits and 3,879 file events from October 2025 to September 2026.",
+      breadcrumb: "Our Journey",
+      ogImage: HISTORY_POSTER,
+      ogType: "video.other",
+    },
+    ar: {
+      file: "ar/history.html",
+      path: "/ar/history",
+      title: "رحلة نكسكور — بُنيت خطوةً بعد خطوة",
+      description:
+        "شاهد تاريخ تطوير NexCore Labs الموثق عبر 701 تحديثاً و3,879 حدثاً للملفات من أكتوبر 2025 إلى سبتمبر 2026.",
+      breadcrumb: "رحلتنا",
+      ogImage: HISTORY_POSTER,
+      ogType: "video.other",
+    },
+  },
+  {
     key: "releases",
     priority: "0.70",
     en: {
@@ -427,6 +459,10 @@ const schemaForPage = (page) => {
     }));
   }
 
+  if (page.key === "history") {
+    pageNode.mainEntity = { "@id": `${pageUrl}#video` };
+  }
+
   const graph = [
     { ...ORGANIZATION, sameAs: [...ORGANIZATION.sameAs] },
     { ...WEBSITE, inLanguage: [...WEBSITE.inLanguage] },
@@ -437,6 +473,24 @@ const schemaForPage = (page) => {
       itemListElement: breadcrumbItems,
     },
   ];
+
+  if (page.key === "history") {
+    graph.splice(3, 0, {
+      "@type": "VideoObject",
+      "@id": `${pageUrl}#video`,
+      name: "NexCore Labs — Built Commit by Commit | Our Development History",
+      description: page.locale === "ar"
+        ? "نسخة نشر لتاريخ مستودع NexCore Labs، مولدة من نشاط Git الحقيقي باستخدام Gource."
+        : "A publication edit of the NexCore Labs repository history, rendered from real Git activity with Gource.",
+      thumbnailUrl: HISTORY_POSTER,
+      uploadDate: "2026-09-10",
+      duration: "PT2M20.5S",
+      url: HISTORY_VIDEO_URL,
+      embedUrl: HISTORY_EMBED_URL,
+      publisher: { "@id": `${SITE_ORIGIN}/#organization` },
+      inLanguage: page.locale,
+    });
+  }
 
   return {
     "@context": "https://schema.org",

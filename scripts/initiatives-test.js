@@ -4,6 +4,7 @@ const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -56,6 +57,8 @@ for (const [file, expectedHref, expectedLabel] of [
   assert(!html.includes('id="support"'), `${file} must remove the old support KPI`);
 }
 
+execFileSync(process.execPath, [path.join(__dirname, "sync-shared-shell.js"), "--check-menus"], { stdio: "inherit" });
+
 const menuFiles = [
   ...fs.readdirSync(root)
     .filter((file) => file.endsWith(".html"))
@@ -78,9 +81,10 @@ for (const file of menuFiles) {
   const policiesTitleIndex = menu.indexOf(`<div class="menu-section-title">${sectionTitles[4]}</div>`);
   const hubIndex = menu.indexOf('menu-dots-icon');
   const initiativesIndex = menu.indexOf('data-initiatives-nav');
-  const pricingIndex = menu.indexOf('pricing-policy.html', policiesTitleIndex);
-  const termsIndex = menu.indexOf('terms.html', policiesTitleIndex);
-  const privacyIndex = menu.indexOf('privacy-policy.html', policiesTitleIndex);
+  const policies = menu.slice(policiesTitleIndex);
+  const pricingIndex = policies.search(/href="(?:[^"]*\/)?pricing-policy(?:\.html)?"/);
+  const termsIndex = policies.search(/href="(?:[^"]*\/)?terms(?:\.html)?"/);
+  const privacyIndex = policies.search(/href="(?:[^"]*\/)?privacy-policy(?:\.html)?"/);
 
   assert(initiativesIndex >= 0, `${file} navigation must include the Initiatives link`);
   assert(!menu.includes("div-menu-line"), `${file} navigation must replace divider lines with section titles`);
@@ -92,19 +96,23 @@ for (const file of menuFiles) {
     `${file} navigation must group Initiatives and Hub under Platform`
   );
   assert(
-    policiesTitleIndex >= 0 && policiesTitleIndex < pricingIndex && pricingIndex < termsIndex && termsIndex < privacyIndex,
+    policiesTitleIndex >= 0 && pricingIndex >= 0 && pricingIndex < termsIndex && termsIndex < privacyIndex,
     `${file} navigation must group Pricing Policy, Terms, and Privacy Policy under Policies`
   );
   assert(menu.includes('fa-cube'), `${file} must use the supported Initiatives icon`);
   assert(!menu.includes('fa-sparkles'), `${file} must not use the unsupported Initiatives icon`);
-  if (isArabic) {
-    const href = menu.includes('href="/ar/hub.html"') ? '/ar/initiatives.html' : 'initiatives.html';
-    assert(menu.includes(`href="${href}"`), `${file} must link to the Arabic Initiatives page`);
-    assert(menu.includes('> المبادرات <span class="new-badge">جديد</span></a>'), `${file} must label Initiatives with the Arabic new badge`);
-  } else {
-    assert(menu.includes('href="initiatives.html"'), `${file} must link to the English Initiatives page`);
-    assert(menu.includes('> Initiatives <span class="new-badge">New</span></a>'), `${file} must label Initiatives with the English new badge`);
-  }
+  const initiativeLink = menu.match(/<a\b[^>]*\bdata-initiatives-nav\b[^>]*>/)?.[0].match(/\bhref="([^"]+)"/)?.[1];
+  const initiativePath = new URL(initiativeLink, `https://nexcore.test/${file}`).pathname.replace(/\.html$/, "");
+  assert.strictEqual(initiativePath, isArabic ? "/ar/initiatives" : "/initiatives", `${file} must link to Initiatives in its locale`);
+  const link = (attribute) => menu.match(new RegExp('<a\\b[^>]*' + attribute + '[^>]*>[\\s\\S]*?<\\/a>'))?.[0] || "";
+  const careers = link("data-careers-nav");
+  const contributor = link("data-contribute-nav");
+  const initiatives = link("data-initiatives-nav");
+  const localePrefix = isArabic ? "/ar" : "";
+  const badge = isArabic ? "جديد" : "New";
+  assert(careers.includes('href="' + localePrefix + '/careers"') && careers.includes('<span class="new-badge">' + badge + '</span>'), file + " must show the localized Careers badge");
+  assert(contributor.includes('href="' + localePrefix + '/contribute"') && !contributor.includes("new-badge"), file + " must link to Contributor Center without a badge");
+  assert(initiatives && !initiatives.includes("new-badge"), file + " must link to Initiatives without a badge");
 }
 
 const sql = read("docs/archive/sql/initiatives.legacy.sql");

@@ -1,5 +1,28 @@
 # Changelog
 
+## v3.5.0 - 5 December 2026
+
+### Development History & Navigation
+
+#### New Features
+
+- Explore the history of NexCore Labs in English or Arabic through a Gource visualization of 701 commits and 3,879 file events.
+- Open the history page from the homepage or the Core menu, switch languages, and browse milestones from the first launch through v3.4.
+- Open the Study Hub workspace from a labeled link in the signed-in account menu.
+
+#### Improvements
+
+- The video starts after a play request and permission for External Media. Withdrawing that permission stops playback across open tabs.
+- The bilingual pages include keyboard controls and an offline poster. Video playback requires a connection.
+
+- The shared Core menus follow the same order in both languages. Careers carries the New badge, and Initiatives and Contributor Center appear without it.
+
+#### Study Hub Intake
+
+- The Study Hub intake script limits retries to recorded delivery failures. Importing previously unsent responses requires an explicit backfill.
+
+---
+
 ## v3.4.0 - 6 September 2026
 
 ### Command Center & Connected Experience

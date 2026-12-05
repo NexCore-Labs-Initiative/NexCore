@@ -10,6 +10,7 @@
   const PREF_KEY = 'nexcore_cookie_preferences';
   const OLD_KEY = 'nexcore_cookie_consent_v1';
   const GA_ID = 'G-PYZB5L2R8W';
+  var modalOpener;
   const COOKIE_ICON_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M14 3a5 5 0 0 0 7 7 9 9 0 1 1-9-9h2Z"/>' +
@@ -40,7 +41,7 @@
       comingSoon: 'Coming soon',
       save: 'Save preferences',
       privacy: 'Privacy Policy',
-      privacyHref: 'privacy-policy.html',
+      privacyHref: '/privacy-policy',
     },
     ar: {
       dir: 'rtl',
@@ -66,7 +67,7 @@
       comingSoon: 'قريباً',
       save: 'حفظ',
       privacy: 'سياسة الخصوصية',
-      privacyHref: 'privacy-policy.html',
+      privacyHref: '/ar/privacy-policy',
     },
   };
 
@@ -94,6 +95,10 @@
   function savePrefs(prefs) {
     prefs.timestamp = Math.floor(Date.now() / 1000);
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* storage full */ }
+    publishConsent(prefs);
+  }
+
+  function publishConsent(prefs) {
     window.dispatchEvent(new CustomEvent('nexcore:consent', { detail: prefs }));
     applyConsent(prefs);
   }
@@ -157,12 +162,12 @@
   }
 
   function applyConsent(prefs) {
-    if (prefs.analytics) {
+    if (prefs && prefs.analytics) {
       loadGoogleAnalytics();
     } else {
       clearGACookies();
     }
-    if (prefs.external_media) {
+    if (prefs && prefs.external_media) {
       enableEmbeds();
     }
   }
@@ -290,9 +295,9 @@
   function getFocusableEls(container) {
     return Array.prototype.slice.call(
       container.querySelectorAll(
-        'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        'button:not([disabled]), a[href], input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
       )
-    );
+    ).filter(function (el) { return el.getClientRects().length > 0; });
   }
 
   function trapFocus(e) {
@@ -300,6 +305,7 @@
     if (!overlay || !overlay.classList.contains('ncc-visible')) return;
 
     if (e.key === 'Escape') {
+      e.preventDefault();
       closeModal();
       return;
     }
@@ -326,7 +332,8 @@
   function showModal() {
     var overlay = document.getElementById('nexcore-cookie-overlay');
     var btn = document.getElementById('nexcore-cookie-settings-btn');
-    if (!overlay) return;
+    if (!overlay || overlay.classList.contains('ncc-visible')) return;
+    modalOpener = document.activeElement;
 
     // Pre-fill toggles from stored preferences
     var prefs = getPrefs() || { necessary: true, analytics: false, external_media: false, ai_services: false };
@@ -340,6 +347,7 @@
     document.addEventListener('keydown', trapFocus);
 
     requestAnimationFrame(function () {
+      if (!overlay.classList.contains('ncc-visible')) return;
       var focusable = getFocusableEls(overlay);
       if (focusable.length) focusable[0].focus();
     });
@@ -348,12 +356,20 @@
   function closeModal() {
     var overlay = document.getElementById('nexcore-cookie-overlay');
     var btn = document.getElementById('nexcore-cookie-settings-btn');
-    if (!overlay) return;
+    if (!overlay || !overlay.classList.contains('ncc-visible')) return;
+    var restoreFocus = overlay.contains(document.activeElement);
 
     overlay.classList.remove('ncc-visible');
     overlay.setAttribute('aria-hidden', 'true');
     if (btn) btn.classList.add('ncc-btn-visible');
     document.removeEventListener('keydown', trapFocus);
+    if (restoreFocus) {
+      var target = modalOpener && modalOpener !== document.body && modalOpener.getClientRects().length
+        ? modalOpener
+        : btn;
+      if (target) target.focus({ preventScroll: true });
+    }
+    modalOpener = null;
   }
 
   function setToggle(id, value) {
@@ -455,9 +471,8 @@
 
     // Cross-tab consent sync
     window.addEventListener('storage', function (e) {
-      if (e.key === PREF_KEY) {
-        var prefs = getPrefs();
-        if (prefs) applyConsent(prefs);
+      if (e.storageArea === window.localStorage && (e.key === PREF_KEY || e.key === null)) {
+        publishConsent(getPrefs());
       }
     });
   }
@@ -526,7 +541,7 @@
       },
       reset: function () {
         localStorage.removeItem(PREF_KEY);
-        clearGACookies();
+        publishConsent(null);
         window.location.reload();
       },
     };

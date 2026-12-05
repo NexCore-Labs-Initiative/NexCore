@@ -110,6 +110,10 @@ for (const page of flattenPages()) {
       pageNode.mainEntity.some((item) => item.name === initiativesQuestion),
       `${page.file} FAQPage must include the Initiatives question`
     );
+  } else if (page.key === "history") {
+    assert(pageNode.mainEntity, `${page.file} history page must reference its VideoObject`);
+    assertIncludes(html, `"@type": "VideoObject"`, `${page.file} must include VideoObject structured data`);
+    assertIncludes(html, `https://www.youtube-nocookie.com/embed/YPcrsx_Ku3w`, `${page.file} must use the privacy-enhanced embed URL`);
   } else {
     assert(!pageNode.mainEntity, `${page.file} non-FAQ page must not carry FAQ questions`);
   }

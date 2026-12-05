@@ -36,16 +36,17 @@ for (const file of menuFiles) {
   const isArabic = file.startsWith("ar/");
   const policyTitle = isArabic ? "السياسات" : "Policies";
   const policiesIndex = menu.indexOf(`<div class="menu-section-title">${policyTitle}</div>`);
-  const pricingIndex = menu.indexOf("pricing-policy.html", policiesIndex);
-  const termsIndex = menu.indexOf("terms.html", policiesIndex);
-  const privacyIndex = menu.indexOf("privacy-policy.html", policiesIndex);
+  const policies = menu.slice(policiesIndex);
+  const pricingIndex = policies.search(/href="(?:[^"]*\/)?pricing-policy(?:\.html)?"/);
+  const termsIndex = policies.search(/href="(?:[^"]*\/)?terms(?:\.html)?"/);
+  const privacyIndex = policies.search(/href="(?:[^"]*\/)?privacy-policy(?:\.html)?"/);
   assert(
     /href="[^"]*pricing-policy(?:\.html)?"/.test(menu),
     `${file} navigation must link to the Pricing Policy`
   );
   assert(policiesIndex >= 0, `${file} navigation must include a Policies section title`);
   assert(
-    policiesIndex < pricingIndex && pricingIndex < termsIndex && termsIndex < privacyIndex,
+    pricingIndex >= 0 && pricingIndex < termsIndex && termsIndex < privacyIndex,
     `${file} navigation must group Pricing Policy with Terms and Privacy Policy`
   );
   assert(

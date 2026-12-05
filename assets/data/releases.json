@@ -2,6 +2,114 @@
   "schema_version": 1,
   "releases": [
     {
+      "version": "v3.5.0",
+      "date": "2026-12-05",
+      "title": {
+        "en": "Development History & Navigation",
+        "ar": "تاريخ التطوير والتنقل"
+      },
+      "summary": {
+        "en": "Explore the bilingual NexCore Labs development timeline, use a consistent Core menu across the site, and open the Study Hub workspace from your account menu.",
+        "ar": "استكشف الخط الزمني لتطوير NexCore Labs باللغتين، واستخدم قائمة Core الموحّدة عبر الموقع، وافتح مساحة عمل Study Hub من قائمة حسابك."
+      },
+      "visitor_announcement": {
+        "enabled": true,
+        "benefit": {
+          "en": "See how NexCore Labs developed and find Careers and the Study Hub workspace more easily.",
+          "ar": "تعرّف على مراحل تطوير NexCore Labs، واعثر على فرص الانضمام ومساحة عمل Study Hub بسهولة أكبر."
+        },
+        "highlights": {
+          "en": [
+            "Explore the bilingual history of NexCore Labs in a Gource video.",
+            "Open the Study Hub workspace from its labeled account-menu link.",
+            "Find Careers more easily in the consistent Core menu."
+          ],
+          "ar": [
+            "استكشف تاريخ تطوير NexCore Labs بالعربية والإنجليزية عبر عرض Gource.",
+            "افتح مساحة عمل Study Hub من رابط واضح في قائمة الحساب.",
+            "اعثر على فرص الانضمام بسهولة عبر قائمة Core الموحّدة."
+          ]
+        }
+      },
+      "tags": [
+        "feature",
+        "improvement",
+        "fix"
+      ],
+      "user_updates": {
+        "features": [
+          {
+            "text": {
+              "en": "Added English and Arabic history pages featuring a Gource video, development milestones, and a preview on each homepage.",
+              "ar": "إضافة صفحتين بالعربية والإنجليزية تعرضان تاريخ التطوير بفيديو Gource وأبرز المحطات، مع معاينة في الصفحة الرئيسية لكل لغة."
+            },
+            "evidence": [
+              "file:history.html",
+              "file:ar/history.html",
+              "file:scripts/history-showcase-test.js"
+            ]
+          }
+        ],
+        "improvements": [
+          {
+            "text": {
+              "en": "Standardized the Core menu across English and Arabic pages and moved the New badge to Careers.",
+              "ar": "توحيد قائمة Core عبر الصفحات العربية والإنجليزية، ونقل شارة «جديد» إلى «فرص الانضمام»."
+            },
+            "evidence": [
+              "file:index.html",
+              "file:ar/index.html",
+              "file:scripts/sync-shared-shell.js",
+              "file:tests/browser/careers.spec.js"
+            ]
+          },
+          {
+            "text": {
+              "en": "Added a labeled, keyboard-accessible Study Hub workspace link to the signed-in account menu.",
+              "ar": "إضافة رابط واضح يدعم لوحة المفاتيح للوصول إلى مساحة عمل Study Hub من قائمة الحساب بعد تسجيل الدخول."
+            },
+            "evidence": [
+              "file:assets/js/auth-ui-db.js",
+              "file:assets/css/unminified-css.css",
+              "file:tests/browser/smoke.spec.js"
+            ]
+          }
+        ],
+        "fixes": [
+          {
+            "text": {
+              "en": "Stopping External Media permission removes an active player across tabs. The history pages and poster can load offline after the service worker caches them.",
+              "ar": "يؤدي سحب إذن الوسائط الخارجية إلى إزالة المشغّل النشط في علامات التبويب المفتوحة. ويمكن فتح صفحات التاريخ وعرض صورة الغلاف دون اتصال بعد تخزينها محليًا."
+            },
+            "evidence": [
+              "file:assets/js/cookies.js",
+              "file:service-worker.js",
+              "file:tests/browser/history.spec.js"
+            ]
+          }
+        ]
+      },
+      "developer_notes": {
+        "technical_changes": [
+          {
+            "text": {
+              "en": "The repository’s Study Hub intake script restricts retries to recorded delivery failures and keeps backfill explicit. Validate the script in staging before a separate Apps Script rollout.",
+              "ar": "يحصر برنامج استقبال طلبات Study Hub في المستودع إعادة المحاولة في عمليات التسليم التي سُجّل تعذّرها، ويُبقي الاستيراد بأثر رجعي إجراءً صريحًا. تحقّق من البرنامج في بيئة الاختبار قبل نشره منفصلًا عبر Apps Script."
+            },
+            "evidence": [
+              "file:scripts/study-hub-response-ids.gs",
+              "file:tests/study-hub-apps-script.test.cjs",
+              "file:docs/study-hub-management.md"
+            ]
+          }
+        ]
+      },
+      "source": {
+        "base_tag": "v3.4.0",
+        "target": "v3.5.0"
+      }
+    },
+    {
       "version": "v3.4.0",
       "date": "2026-09-06",
       "title": { "en": "Command Center & Connected Experience", "ar": "مركز القيادة وتجربة متصلة" },
