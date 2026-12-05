@@ -28,6 +28,7 @@
         adminTitle: 'لوحة الإدارة',
         admin: 'لوحة الإدارة',
         accountTitle: 'إعدادات الحساب',
+        studyHub: 'إدارة موارد Study Hub',
         account: 'إعدادات الحساب',
         accountActionsTitle: 'إجراءات الحساب',
         logoutTitle: 'تسجيل الخروج',
@@ -45,6 +46,7 @@
         adminTitle: 'Admin Panel',
         admin: 'Admin Panel',
         accountTitle: 'Account Settings',
+        studyHub: 'Study Hub workspace',
         account: 'Account Settings',
         accountActionsTitle: 'Account actions',
         logoutTitle: 'Logout',
@@ -71,7 +73,7 @@
         link.href = isArabicPage ? '/ar/initiatives' : '/initiatives';
         link.dataset.initiativesNav = 'true';
         link.title = isArabicPage ? 'مبادرات NexCore Labs' : 'NexCore Labs Initiatives';
-        link.innerHTML = `<i class="fa-solid fa-cube" aria-hidden="true"></i> ${isArabicPage ? 'المبادرات' : 'Initiatives'} <span class="new-badge">${isArabicPage ? 'جديد' : 'New'}</span>`;
+        link.innerHTML = `<i class="fa-solid fa-cube" aria-hidden="true"></i> ${isArabicPage ? 'المبادرات' : 'Initiatives'}`;
         if (window.location.pathname.replace(/\/$/, '') === link.getAttribute('href')) {
             link.setAttribute('aria-current', 'page');
         }
@@ -94,7 +96,7 @@
         link.href = isArabicPage ? '/ar/contribute' : '/contribute';
         link.dataset.contributeNav = 'true';
         link.title = isArabicPage ? 'مركز المساهمين' : 'Contributor Center';
-        link.innerHTML = `<i class="fa-solid fa-handshake-angle" aria-hidden="true"></i> ${isArabicPage ? 'مركز المساهمين' : 'Contributor Center'} <span class="new-badge">${isArabicPage ? 'جديد' : 'New'}</span>`;
+        link.innerHTML = `<i class="fa-solid fa-handshake-angle" aria-hidden="true"></i> ${isArabicPage ? 'مركز المساهمين' : 'Contributor Center'}`;
         if (window.location.pathname.replace(/\/$/, '') === link.getAttribute('href')) {
             link.setAttribute('aria-current', 'page');
         }
@@ -257,7 +259,6 @@
                         <a href="${routePrefix}/account.html" id="navAccount" class="nav-user-action" title="${copy.accountTitle}" aria-label="${copy.accountTitle}" lang="${copy.lang}" style="display: none;">
                         <i class="fa-solid fa-gear" aria-hidden="true"></i>
                         </a>
-                        <a href="${routePrefix}/study-hub-admin.html" class="nav-user-action">${copy.lang === "ar" ? "إدارة موارد Study Hub" : "Study Hub workspace"}</a>
                         <a href="${routePrefix}/admin-users.html" id="navAdmin" class="nav-user-action" title="${copy.adminTitle}" aria-label="${copy.adminTitle}" lang="${copy.lang}" style="display: none;">
                             <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
                         </a>
@@ -265,6 +266,11 @@
                             <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
                         </button>
                     </span>
+                    <a href="${routePrefix}/study-hub-admin.html" id="navStudyHub" class="nav-study-hub-link">
+                        <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+                        <span>${copy.studyHub}</span>
+                        <i class="fa-solid fa-arrow-right nav-study-hub-arrow" aria-hidden="true"></i>
+                    </a>
                 </div>
             `;
 
@@ -321,7 +327,7 @@
                 }
 
                 if (navUser) {
-                    navUser.style.display = 'flex';
+                    navUser.style.display = 'grid';
                     if (navUserName) {
                         navUserName.textContent = getUserDisplayName(session.user);
                     }

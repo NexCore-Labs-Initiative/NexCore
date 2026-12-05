@@ -61,10 +61,23 @@ for (const locale of ["en", "ar"]) {
   });
 }
 
-test("Homepage shared menu exposes Careers", async ({ page }) => {
-  await page.goto("/index.html");
-  await page.locator("#ncc-reject-opt").click();
-  await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
-  await page.locator("#coreMenu").click();
-  await expect(page.locator("[data-careers-nav]")).toHaveAttribute("href", "/careers");
-});
+for (const [locale, prefix, badge] of [["en", "", "New"], ["ar", "/ar", "جديد"]]) {
+  test("Shared menu highlights Careers in " + locale, async ({ page }) => {
+    for (const file of ["index.html", "faq.html", "careers.html", "contribute.html"]) {
+      await page.goto(prefix + "/" + file);
+      const consent = page.locator("#nexcore-cookie-overlay");
+      if (file === "index.html") await consent.locator("#ncc-reject-opt").click();
+      await page.addStyleTag({ content: "*, *::before, *::after { animation: none !important; transition: none !important; }" });
+      await page.locator("#coreMenu").press("Enter");
+      const menu = page.locator("#myDropdown");
+      const careers = menu.locator("[data-careers-nav]");
+      await expect(careers).toHaveAttribute("href", prefix + "/careers");
+      await expect(careers.locator(".new-badge")).toHaveText(badge);
+      await expect(menu.locator("[data-initiatives-nav]")).toBeVisible();
+      await expect(menu.locator("[data-contribute-nav]")).toBeVisible();
+      await expect(menu.locator(".new-badge")).toHaveCount(1);
+      if (file === "careers.html") await expect(careers).toHaveAttribute("aria-current", "page");
+      await expect(menu.locator(".lang-switch-pill")).not.toHaveAttribute("aria-current", "page");
+    }
+  });
+}

@@ -84,16 +84,19 @@ const normalizeHead = (html, page) => {
   head = head.replace(/<title>[\s\S]*?<\/title>/i, `<title>${page.title}</title>`);
   head = upsertMeta(head, "name", "description", page.description);
   head = upsertMeta(head, "property", "og:url", absoluteUrl(page.path));
-  head = upsertMeta(head, "property", "og:type", "website");
+  head = upsertMeta(head, "property", "og:type", page.ogType || "website");
   head = upsertMeta(head, "property", "og:title", page.title);
   head = upsertMeta(head, "property", "og:description", page.description);
-  head = upsertMeta(head, "property", "og:image", OG_IMAGE);
+  head = upsertMeta(head, "property", "og:image", page.ogImage || OG_IMAGE);
   head = upsertMeta(head, "name", "twitter:card", "summary_large_image");
   head = upsertMeta(head, "property", "twitter:domain", "nexcorelabs.vercel.app");
   head = upsertMeta(head, "property", "twitter:url", absoluteUrl(page.path));
   head = upsertMeta(head, "name", "twitter:title", page.title);
   head = upsertMeta(head, "name", "twitter:description", page.description);
-  head = upsertMeta(head, "name", "twitter:image", OG_IMAGE);
+  head = upsertMeta(head, "name", "twitter:image", page.ogImage || OG_IMAGE);
+  if (page.key === "history") {
+    head = upsertMeta(head, "property", "og:video", "https://www.youtube-nocookie.com/embed/YPcrsx_Ku3w");
+  }
   head = insertSeoLinksAfterDescription(head, page);
   head = dedupeExactStylesheets(head);
 
@@ -114,15 +117,15 @@ write(
 );
 
 const sitemapUrls = PAGE_PAIRS.flatMap((pair) => [
-  { loc: absoluteUrl(pair.en.path), priority: pair.priority },
-  { loc: absoluteUrl(pair.ar.path), priority: pair.priority },
+  { loc: absoluteUrl(pair.en.path), priority: pair.priority, lastmod: pair.lastmod || lastmod },
+  { loc: absoluteUrl(pair.ar.path), priority: pair.priority, lastmod: pair.lastmod || lastmod },
 ]);
 
 write(
   "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapUrls
     .map(
-      (entry) => `  <url>\n    <loc>${entry.loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <priority>${entry.priority}</priority>\n  </url>`
+      (entry) => `  <url>\n    <loc>${entry.loc}</loc>\n    <lastmod>${entry.lastmod}</lastmod>\n    <priority>${entry.priority}</priority>\n  </url>`
     )
     .join("\n")}\n</urlset>\n`
 );

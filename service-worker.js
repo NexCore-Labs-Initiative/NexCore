@@ -1,6 +1,6 @@
 /* Improved Service Worker — robust caching, offline fallback, and runtime strategies */
-const CACHE_VERSION = 'v3.4.0';
-const CACHE_BUILD = '20260909.study-hub-standalone.1';
+const CACHE_VERSION = 'v3.5.0';
+const CACHE_BUILD = '20261205.release-3.5.0.1';
 const CACHE_PREFIX = 'nexcore-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}-${CACHE_BUILD}`;
 const IMAGE_CACHE_PREFIX = 'nexcore-images-';
@@ -49,6 +49,10 @@ const PRECACHE_URLS = [
   '/roadmap.html',
   '/ar/roadmap',
   '/ar/roadmap.html',
+  '/history',
+  '/history.html',
+  '/ar/history',
+  '/ar/history.html',
   '/releases',
   '/releases.html',
   '/ar/releases',
@@ -110,6 +114,7 @@ const PRECACHE_URLS = [
   '/assets/css/initiatives.css',
   '/assets/css/initiatives-admin.css',
   '/assets/css/contribute.css',
+  '/assets/css/history.css?v=20261205.2',
   '/assets/js/script.js',
   '/assets/js/team-id-cards.js',
   '/assets/js/ai-chat.js',
@@ -123,6 +128,7 @@ const PRECACHE_URLS = [
   '/assets/js/initiatives.js',
   '/assets/js/initiatives-admin.js',
   '/assets/js/contribute.js',
+  '/assets/js/history.js?v=20261205.1',
   '/assets/js/supabase-client.js',
   '/assets/js/count-up.js',
   '/assets/js/github-contributions.js',
@@ -136,6 +142,8 @@ const PRECACHE_URLS = [
   '/assets/images/team-id-ncl-0001.png',
   '/assets/images/team-id-ncl-0002.png',
   '/assets/images/oman.webp',
+  '/assets/images/development-history-poster.webp',
+  '/assets/images/nexcore-word.webp',
 
   '/manifest.json',
   '/sitemap.xml',
@@ -205,6 +213,11 @@ self.addEventListener('fetch', (event) => {
   // Never persist private editorial responses or management pages.
   if ((url.pathname.startsWith('/api/admin/') || url.pathname.startsWith('/api/integrations/')) || /\/study-hub-admin(?:\.html)?$/.test(url.pathname)) return;
 
+  // External video stays network-only and is never added to a NexCore cache.
+  if (url.hostname === 'www.youtube-nocookie.com' || url.hostname.endsWith('.youtube.com') || url.hostname.endsWith('.googlevideo.com')) {
+    return;
+  }
+
   // Navigation requests (HTML): network-first with fallback to cache => good for SPAs and content updates
   if (request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')) {
     event.respondWith((async () => {
@@ -240,7 +253,7 @@ self.addEventListener('fetch', (event) => {
   if (request.destination === 'image') {
     event.respondWith((async () => {
       const cache = await caches.open(IMAGE_CACHE);
-      const cached = await cache.match(request);
+      const cached = await cache.match(request) || await caches.match(request, { cacheName: CACHE_NAME });
       if (cached) return cached;
       try {
         const resp = await fetch(request);

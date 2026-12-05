@@ -4,7 +4,7 @@ const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const releaseData = require("../../assets/data/releases.json");
 
-const routes = ["/index.html", "/hub.html", "/contribute.html", "/roadmap.html", "/ar/index.html", "/ar/hub.html", "/ar/contribute.html", "/ar/roadmap.html"];
+const routes = ["/index.html", "/hub.html", "/contribute.html", "/roadmap.html", "/history.html", "/ar/index.html", "/ar/hub.html", "/ar/contribute.html", "/ar/roadmap.html", "/ar/history.html"];
 const latestRelease = releaseData.releases[0];
 const latestReleaseId = latestRelease.version.replace(/\./g, "-");
 
@@ -31,7 +31,9 @@ for (const route of routes) {
     await page.goto(route, { waitUntil: "domcontentloaded" });
     await expect(page.locator("main")).toBeVisible();
     await expect(page.locator("h1")).toHaveCount(1);
-    const results = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
+    const axe = new AxeBuilder({ page });
+    if (!route.endsWith("/history.html")) axe.disableRules(["color-contrast"]);
+    const results = await axe.analyze();
     const severe = results.violations.filter((violation) => ["serious", "critical"].includes(violation.impact));
     expect(severe, JSON.stringify(severe, null, 2)).toEqual([]);
   });
@@ -49,6 +51,65 @@ for (const route of ["/index.html", "/ar/index.html"]) {
     await page.keyboard.press("Escape");
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeFocused();
+  });
+}
+
+for (const { route, width, label, destination } of [
+  { route: "/index.html", width: 413, label: "Study Hub workspace", destination: "/study-hub-admin.html" },
+  { route: "/ar/index.html", width: 320, label: "إدارة موارد Study Hub", destination: "/ar/study-hub-admin.html" },
+  { route: "/index.html", width: 1280, label: "Study Hub workspace", destination: "/study-hub-admin.html" }
+]) {
+  test(`${route} gives the Study Hub shortcut its own row at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.route("**/assets/js/supabase-client.js", (route) => route.fulfill({
+      contentType: "application/javascript",
+      body: `
+        window.supabaseClient = {
+          auth: {
+            getSession: async () => ({ data: { session: window.testSession } }),
+            onAuthStateChange() {}
+          },
+          from: () => ({ upsert: async () => ({ error: null }) }),
+          rpc: async () => ({ data: true, error: null })
+        };
+      `
+    }));
+    await page.goto(route, { waitUntil: "domcontentloaded" });
+    await page.locator("#coreMenu").click({ force: true });
+
+    const shortcut = page.getByRole("link", { name: label });
+    await expect(page.locator("#navAuth")).toBeVisible();
+    await expect(shortcut).toBeHidden();
+    await page.evaluate(async () => {
+      window.testSession = {
+        user: { id: "test-admin", email: "admin@example.test", user_metadata: { full_name: "A long name for the test administrator" } }
+      };
+      await window.updateAuthUI();
+    });
+    await expect(shortcut).toBeVisible();
+    await expect(shortcut).toHaveAttribute("href", destination);
+    await expect(page.locator("#navAdmin")).toBeVisible();
+
+    const [link, actions, toolbar] = await Promise.all([
+      shortcut.boundingBox(),
+      page.locator(".nav-user-actions").boundingBox(),
+      page.locator("#navUser").boundingBox()
+    ]);
+    expect(link.y).toBeGreaterThanOrEqual(actions.y + actions.height);
+    expect(link.height).toBeGreaterThanOrEqual(44);
+    expect(link.width).toBeGreaterThan(actions.width);
+    expect(link.x).toBeGreaterThanOrEqual(toolbar.x);
+    expect(link.x + link.width).toBeLessThanOrEqual(toolbar.x + toolbar.width);
+    expect(await shortcut.evaluate((element) => element.scrollWidth)).toBe(
+      await shortcut.evaluate((element) => element.clientWidth)
+    );
+
+    await page.locator("#navLogout").focus();
+    await page.keyboard.press("Tab");
+    await expect(shortcut).toBeFocused();
+    await expect(shortcut).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(destination);
   });
 }
 

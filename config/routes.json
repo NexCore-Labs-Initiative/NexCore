@@ -20,6 +20,8 @@
     { "route": "/ar/faq", "file": "ar/faq.html", "locale": "ar", "pair": "/faq", "indexed": true, "precache": true, "priority": 0.8 },
     { "route": "/roadmap", "file": "roadmap.html", "locale": "en", "pair": "/ar/roadmap", "indexed": true, "precache": true, "priority": 0.7 },
     { "route": "/ar/roadmap", "file": "ar/roadmap.html", "locale": "ar", "pair": "/roadmap", "indexed": true, "precache": true, "priority": 0.7 },
+    { "route": "/history", "file": "history.html", "locale": "en", "pair": "/ar/history", "indexed": true, "precache": true, "priority": 0.75 },
+    { "route": "/ar/history", "file": "ar/history.html", "locale": "ar", "pair": "/history", "indexed": true, "precache": true, "priority": 0.75 },
     { "route": "/releases", "file": "releases.html", "locale": "en", "pair": "/ar/releases", "indexed": true, "precache": true, "priority": 0.7 },
     { "route": "/ar/releases", "file": "ar/releases.html", "locale": "ar", "pair": "/releases", "indexed": true, "precache": true, "priority": 0.7 },
     { "route": "/terms", "file": "terms.html", "locale": "en", "pair": "/ar/terms", "indexed": true, "precache": true, "priority": 0.6 },
