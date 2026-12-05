@@ -1,96 +1,103 @@
 'use strict';
+
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
-const core = require('../../assets/js/intelligence-core');
+const { setup, call, fixtures } = require('../../scripts/intelligence-test');
 
 for (const locale of ['en', 'ar']) {
-  test(`Intelligence ${locale}: discovery, optional AI, recovery, mobile and accessibility`, async ({ page }) => {
+  test('Intelligence search and FAQ in ' + locale, async ({ page }) => {
     const ar = locale === 'ar';
-    const errors = []; page.on('pageerror', e => errors.push(e.message));
-    let aiCalls = 0, searchCalls = 0, failure = 503;
-    await page.route(/^https:\/\/(?!fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)/, route => route.abort());
-    await page.route('**/api/ai?**', async route => {
-      const url = new URL(route.request().url());
-      if (url.searchParams.get('discover') === '1') {
-        searchCalls++;
-        const q = url.searchParams.get('q');
-        const study = core.intent(q, url.searchParams.get('filter')) === 'study';
-        await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ intent: study ? 'study' : 'project', sources: {}, results: [{
-          id: 'one', type: study ? 'study' : 'project', source: study ? 'studyhub' : 'projects',
-          title: study ? (ar ? 'ملاحظات التفاضل والتكامل 1' : 'Calculus 1 notes') : 'Software Club',
-          description: study ? 'Limits and derivatives' : 'Programming tools',
-          url: study ? core.STUDY_ORIGIN + '/?q=Calculus' : '/project.html?slug=software-club'
-        }] }) });
-      } else {
-        aiCalls++;
-        await new Promise(resolve => setTimeout(resolve, 150));
-        if (failure === -1) return route.abort();
-        await route.fulfill({ status: failure, contentType: 'application/json', body: JSON.stringify(failure === 200 ? {
-          generated: true, reply: ar ? 'تساعدك أدوات NexCore على التعاون.' : 'NexCore tools help you collaborate.',
-          sources: [{ title: 'NexCore', url: '/index.html#tools' }]
-        } : { code: failure === 429 ? 'daily_limit' : 'quota_exhausted' }) });
-      }
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route(/^https:\/\//, route => route.abort());
+
+    const populated = setup();
+    const healthy = setup({
+      projects: fixtures.projects.filter(row => row.published),
+      study_hub_resources: fixtures.study_hub_resources.filter(row => row.status === 'published')
     });
+    const partial = setup({ ...fixtures, study_hub_resources: null });
+    let service = populated;
+    let searches = 0;
+    let throttle = false;
+    await page.route('**/api/ai?**', async route => {
+      const request = route.request();
+      expect(request.method()).toBe('GET');
+      const query = Object.fromEntries(new URL(request.url()).searchParams);
+      expect(query.discover).toBe('1');
+      searches++;
+      if (throttle) {
+        return route.fulfill({
+          status: 429, headers: { 'Retry-After': '60' }, json: { code: 'rate_limited' }
+        });
+      }
+      const response = await call(service.handle, query.q, { query, ip: 'browser-' + locale });
+      return route.fulfill({ status: response.statusCode, json: response.body });
+    });
+
     await page.goto(ar ? '/ar/intelligence.html' : '/intelligence.html');
     await page.locator('#ncc-reject-opt').click();
-    await expect(page.locator('.intelligence-result')).toHaveCount(4);
-    expect(aiCalls).toBe(0); expect(searchCalls).toBe(0);
-    const query = page.locator('#intelligence-query');
-    await query.fill(ar ? 'كيف أضيف مشروعًا؟' : 'How do I submit a project?');
-    await query.press('Enter');
-    await expect(page.locator('#intelligence-results a')).toHaveAttribute('href', new RegExp('/' + (ar ? 'ar/' : '') + 'dashboard.html$'));
-    expect(searchCalls).toBe(0);
-    await page.locator('[data-query]').first().click();
-    await expect(page.locator('.intelligence-result h3')).toContainText(ar ? 'التفاضل' : 'Calculus');
-    await query.press('Enter'); expect(searchCalls).toBe(1);
-    await page.locator('#intelligence-ask').click(); expect(aiCalls).toBe(0);
-    await page.locator('[data-action="project"]').click();
-    await expect(page.locator('.intelligence-result h3')).toHaveText('Software Club');
-    await query.fill(ar ? 'اشرح أدوات NexCore' : 'Explain NexCore tools');
-    await page.locator('[data-filter="all"]').click();
-    await page.locator('#intelligence-ask').click();
-    await expect(page.locator('#intelligence-signin')).toBeVisible(); expect(aiCalls).toBe(0);
-    await page.evaluate(() => { window.supabaseClient = { auth: { getSession: async () => ({ data: { session: { access_token: 'test-token' } } }) } }; });
-    for (const code of [503, 429, 500, -1]) {
-      failure = code;
-      await page.locator('#intelligence-ask').click();
-      await expect(page.locator('#intelligence-ask')).toBeDisabled();
-      await expect(page.locator('#intelligence-ask')).toBeEnabled();
-      await expect(page.locator('#intelligence-answer')).toContainText(ar ? 'متاح' : 'available');
-      await expect(page.locator('#intelligence-results')).toBeVisible();
-      await expect(query).toBeEnabled();
-    }
-    failure = 200;
-    await page.locator('#intelligence-ask').click();
-    await expect(page.locator('#intelligence-answer')).toContainText(ar ? 'التعاون' : 'collaborate');
-    await expect(page.locator('#intelligence-ai-sources a')).toHaveCount(1);
-    const before = aiCalls;
+    await expect(page.locator('#intelligence-results article')).toHaveCount(4);
+    expect(searches).toBe(0);
+
+    const input = page.locator('#intelligence-query');
+    const submit = async value => {
+      await input.fill(value);
+      await input.press('Enter');
+    };
+    await input.fill(ar ? 'مشاريع الفيزياء' : 'physics projects');
+    expect(searches).toBe(0);
+    await input.press('Enter');
+    await expect(page.locator('#intelligence-results article')).toHaveCount(3);
+    const project = page.getByRole('link', { name: 'Physics Demonstrator' });
+    await expect(project).toHaveAttribute('href', (ar ? '/ar' : '') + '/project.html?slug=physics-demo');
+    const study = page.getByRole('link', { name: ar ? 'ملخص فيزياء ٢' : 'Physics II Notes' });
+    await expect(study).toHaveAttribute('href', 'https://nexcore-study-hub.vercel.app/' + (ar ? 'ar/' : '') + '?q=Physics%20II%20Notes#catalogue');
+    await expect(page.locator('#intelligence-results')).not.toContainText('Private');
+
+    await submit('PHYS2102');
+    await expect(page.locator('.intelligence-meta')).toHaveText('PHYS2102');
+    await page.locator('[data-query]').last().click();
+    await expect(page.locator('#intelligence-answer')).toBeVisible();
+    await expect(page.locator('#intelligence-answer a')).toHaveAttribute('href', ar ? '/ar/dashboard' : '/dashboard');
+
+    service = healthy;
+    await submit('How do I delete my project?');
+    await expect(page.locator('#intelligence-answer')).toBeHidden();
+    await expect(page.locator('#intelligence-status')).toContainText(ar ? 'لا توجد نتائج' : 'No matching results');
+
+    service = partial;
+    await submit(ar ? 'مشاريع الفيزياء' : 'physics projects');
+    await expect(project).toBeVisible();
+    await expect(page.locator('#intelligence-status')).toContainText(ar ? 'تعذّر البحث' : 'Could not search Study Hub');
+    await expect(page.locator('#intelligence-retry')).toBeVisible();
+    await submit('nothing matches here');
+    await expect(page.locator('#intelligence-status')).toContainText(ar ? 'تعذّر البحث' : 'Could not search Study Hub');
+    await expect(page.locator('#intelligence-status')).not.toContainText(ar ? 'لا توجد نتائج' : 'No matching results');
+
+    service = healthy;
+    await page.locator('#intelligence-retry').click();
+    await expect(page.locator('#intelligence-status')).toContainText(ar ? 'لا توجد نتائج' : 'No matching results');
+
     await page.locator('[data-action="study"]').click();
-    await expect(page.locator('.intelligence-result h3')).toContainText(ar ? 'التفاضل' : 'Calculus');
-    expect(aiCalls).toBe(before);
-    await page.route('**/api/ai?discover**', route => route.abort());
-    await query.fill('unknown course'); await query.press('Enter');
-    await expect(page.locator('#intelligence-status')).toContainText(ar ? 'غير متاح' : 'unavailable');
-    await expect(page.locator('#intelligence-related a')).not.toHaveCount(0);
-    await page.locator('[data-action="explore"]').click();
-    await expect(page.locator('.intelligence-result')).not.toHaveCount(0);
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.evaluate(() => { document.body.scrollTop = 0; window.scrollTo(0, 0); });
-    expect((await query.boundingBox()).width).toBeGreaterThan(600);
-    await page.locator('#intelligence-ask').scrollIntoViewIfNeeded();
-    await expect(page.locator('#intelligence-ask')).toHaveCSS('opacity', '1');
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: `test-results/intelligence-${locale}-desktop.png`, fullPage: true });
+    await expect(page.locator('#intelligence-results article')).toHaveCount(2);
+    await expect(page.locator('[data-filter="study"]')).toHaveAttribute('aria-pressed', 'true');
+
+    throttle = true;
+    await submit('PHYS2102');
+    await expect(page.locator('#intelligence-status')).toContainText(ar ? 'طلبات البحث كثيرة' : 'Too many searches');
+    const requestsAtThrottle = searches;
+    await input.press('Enter');
+    expect(searches).toBe(requestsAtThrottle);
+    await expect(page.locator('#intelligence-ask')).toHaveCount(0);
+
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await expect(page.locator('#intelligence-ask')).toBeVisible();
     }
     if (ar) await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await page.evaluate(() => { document.body.scrollTop = 0; window.scrollTo(0, 0); });
     const axe = await new AxeBuilder({ page }).include('#main-content').analyze();
     expect(axe.violations).toEqual([]);
-    await page.screenshot({ path: `test-results/intelligence-${locale}-mobile.png`, fullPage: true });
     expect(errors).toEqual([]);
   });
 }

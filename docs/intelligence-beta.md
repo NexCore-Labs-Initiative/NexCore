@@ -1,28 +1,23 @@
-# NexCore Intelligence Beta
+# NexCore Intelligence search
 
-The existing English/Arabic pages share a small vanilla-JavaScript search engine and controller. Search is explicit (submit or select a capability), with no requests on page load and no automatic Gemini calls. NexCore navigation is resolved locally. Related actions are deterministic suggestions, not ML recommendations.
+The English and Arabic pages use a shared vanilla JavaScript matcher and submit to `GET /api/ai?discover=1&q=…&locale=en&filter=all`. No discovery request runs on page load or while typing. All searches both public catalogues and the directory. The `project`, `study`, and `explore` filters opt into only that source. The exact normalized FAQ allowlist works in every filter. The legacy Intelligence `chat=1` lane returns 410. Dashboard and project assist keep their existing API behavior.
 
-## Public discovery
+## Public sources
 
-`GET /api/ai?discover=1&q=...&locale=en&filter=all` returns `{ intent, results, sources, aiSuggested, mode }`. Filters: `all`, `study`, `project`, `explore`. Queries are limited to 500 characters and results to 12. An existing per-IP limiter protects the route.
+- **Projects** — anonymous `public.projects` reads with `published=true`, matching Project Hub. Read only public card metadata and link to each localized project page.
+- **Study Hub** — anonymous `public.study_hub_resources` reads with `status=published` and the existing `study_hub_courses!inner` relationship. Read only allowlisted display fields from the approved JSON and course titles/code. Each result links to the localized Study Hub catalogue with its canonical resource title in `q`. The retired static JSON feed is no longer used.
+- **Directory** — curated bilingual pages in the matcher. Add Community, Explorer or What Matters when their canonical public routes are verified. Browse links are always curated and restricted rows are never used to calculate displayed counts or suggestions.
 
-- Static knowledge is curated from existing NexCore pages in `assets/js/intelligence-core.js`; update it when those pages change.
-- Projects use a dedicated anonymous Supabase client, existing RLS, `published=true`, and only `name,slug,card_description,category,published`. A normalized keyword query selects up to 60 recent candidates, then scores them locally. This is a bounded Beta search, not an exhaustive export.
-- Study Hub publishes its approved catalogue at `https://nexcore-study-hub.vercel.app/assets/data/catalogue.json`. The adapter searches course codes/titles, resource titles/descriptions and bilingual topics. Links open Study Hub's supported `q` filter. It does not ingest applicants, submissions or contributor details.
-- Public feed reads are cached for five minutes; project queries for one minute, with concurrent identical reads deduplicated. Cache maps are bounded. Failed reads are not cached internally. Each source reports unavailable/empty independently; local links remain usable if the entire endpoint fails.
+The server uses the existing `SUPABASE_URL` and `SUPABASE_ANON_KEY` (or `SUPABASE_PUBLISHABLE_KEY`), without forwarding visitor credentials. Source adapters check publication status again after reading. No database changes are required.
 
-On 2026-09-08 the live anonymous project query succeeded (two published projects). The Study Hub feed was reachable but contained zero courses and resources. Do not add invented resources to hide this; populate the source catalogue through Study Hub's existing publishing process.
+## Ranking and response
 
-## Optional generation
+Exact normalized course codes rank first, then exact resource/course/page titles, verified title aliases and whole-word keywords. Numeral aliases are derived from each course's own verified titles. Complete normalized project submission variants return a localized FAQ with the appropriate Dashboard link. Unknown questions return results or an empty state without an answer.
 
-`POST /api/ai?chat=1` accepts `{ message, locale, filter }` using the existing bearer authentication. Search is repeated server-side so browser-supplied context is never trusted. Known navigation/discovery returns structured results without using allowance; questions without supporting evidence also skip Gemini. Explicit requests for explanation, comparison or synthesis use at most five relevant public results and a single generation call. Embeddings and tool loops have been removed from this route; dashboard AI assist is unchanged.
+The response includes `status` (`ok`, `no_match`, `partial`, `unavailable`), optional `answer`, typed `results`, and per-source states. Empty successful sources remain healthy. An outage or incomplete scan is distinct from no-match. The endpoint reads up to 201 rows per selected live source and ranks at most the first 200. The extra row marks incomplete coverage. Keep the PostgREST maximum rows above 200 to retain that overflow check. Responses have at most 12 results and use `no-store`. The existing per-instance limiter returns 429 with `Retry-After`. Concurrent reads share only in-flight requests.
 
-Use existing `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GEMINI_CHAT_API_KEY` (or `GEMINI_API_KEY`), `GEMINI_CHAT_MODEL`, `AI_CHAT_DAILY_LIMIT`, and `AI_CHAT_MINUTE_LIMIT`. `AI_CHAT_DISABLED=true` disables only generation. Missing Gemini credentials do not disable discovery. No new environment variables, migrations or packages are required for discovery.
+## Verification and rollback
 
-The existing `consume_ai_chat_use` RPC remains the durable daily allowance gate and is called before generation, so a failed generation attempt still uses an allowance, as before. A short per-user burst limit, per-user five-minute response cache and in-flight deduplication reduce repeat requests. Responses are `private, no-store`; prompts/answers are not persisted. These in-memory optimizations apply per warm serverless instance, not globally. A 60-second quota cooldown (15 seconds for other generation failures) prevents rapid retries. No automatic retry loop is used.
+Run `npm test`, `npm run routes:test`, and `npm run browser:test -- tests/browser/intelligence.spec.js`. The tests drive the actual discovery handler with synthetic published and restricted records. For live acceptance on an approved preview, check a real project and an approved Study Hub resource through the same search path. The live Study Hub catalogue was empty during planning, so synthetic coverage and anonymous access verification do not establish a live resource match.
 
-The UI keeps results, links and controls usable for 401/429/5xx, malformed responses and network timeouts. Only the AI area shows a localized availability or sign-in message. API keys stay server-side; no service-role client, schema or RLS changes were introduced.
-
-## Verification
-
-Run `npm run intelligence:test` for bilingual matching, filtering, public-field allowlisting, feed integration, duplicate suppression, usage limits and provider failure contracts. It is included in `npm test`. Run `npm run browser:test -- tests/browser/intelligence.spec.js` for English/Arabic search, sign-in, quota/server/network failures, source links, 320px/390px layouts and accessibility. Provider calls are mocked in tests; no live Gemini quota is spent. After deploying this branch, verify the actual authenticated generation route with configured credentials.
+Roll back the frontend and search API together to the prior known-good release, with a fresh service-worker cache build. No database rollback is needed.

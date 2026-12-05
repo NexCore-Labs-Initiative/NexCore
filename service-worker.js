@@ -1,6 +1,6 @@
 /* Improved Service Worker — robust caching, offline fallback, and runtime strategies */
 const CACHE_VERSION = 'v3.5.0';
-const CACHE_BUILD = '20261205.intelligence-enhancements.1';
+const CACHE_BUILD = '20261205.intelligence-enhancements.2';
 const CACHE_PREFIX = 'nexcore-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}-${CACHE_BUILD}`;
 const IMAGE_CACHE_PREFIX = 'nexcore-images-';
@@ -221,8 +221,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Intelligence manages short-lived public search caching itself. Never persist
-  // AI usage responses or serve an old catalogue indefinitely from the PWA cache.
+  // Keep live Intelligence search and authenticated AI usage network-only.
   if (url.origin === self.location.origin && url.pathname === '/api/ai') return;
 
   // Navigation requests (HTML): network-first with fallback to cache => good for SPAs and content updates
