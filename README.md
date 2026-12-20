@@ -1,88 +1,31 @@
 # NexCore Labs
 
-[![CI](https://github.com/NexCore-Labs-Initiative/NexCore/actions/workflows/ci.yml/badge.svg)](https://github.com/NexCore-Labs-Initiative/NexCore/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-
-NexCore Labs is a public, bilingual student-community platform centered on Sultan Qaboos University and Oman. It helps people discover projects and initiatives, contribute ideas, and manage their own published work. NexCore Labs is independent and is not operated, sponsored, or endorsed by SQU.
-
 **Empower our SQU Community to do more.**
 
-Production: [nexcorelabs.vercel.app](https://nexcorelabs.vercel.app)
-Current release: **[v3.3.0 — Trust & Foundations](https://github.com/NexCore-Labs-Initiative/NexCore/releases/tag/v3.3.0)**
+[Visit NexCore Labs](https://nexcorelabs.vercel.app/) · [اقرأ بالعربية](README.ar.md)
 
-## Product status
+What happens to a student project after the final presentation? At NexCore Labs, you can share it with the next class, find something a fellow student built, or suggest what the community should work on next.
 
-- Project Hub, initiatives, Contributor Center, roadmap, authentication, member dashboard, and account tools are active.
-- NexCore Intelligence is under development and is not a v3.3 product launch.
-- Paid ordering is paused. Pricing and billing-policy pages remain available for transparent historical/legal context.
-- English and Arabic public routes are maintained as tested pairs.
-- Vercel is the sole canonical host. GitHub Pages is not a supported deployment.
+We're an independent, student-led platform for the Sultan Qaboos University community in Oman. You can explore in English or Arabic.
 
-## Architecture
+## Start with a student project
 
-```mermaid
-flowchart LR
-  Browser["Static EN/AR pages"] --> API["Vercel serverless APIs"]
-  Browser --> PublicData["Supabase Data API with RLS"]
-  API --> ServiceData["Supabase service-role access"]
-  API --> Email["Resend / email services"]
-  Manifest["config/routes.json"] --> Routes["Rewrites, sitemap, locale and PWA validation"]
-```
+Meet [منصة-٢٥ (Platform 25)](https://nexcorelabs.vercel.app/project.html?slug=platform-25), a project that brings study summaries and quizzes together. Browse the [Project Hub](https://nexcorelabs.vercel.app/hub) to see what else students have shared.
 
-The platform intentionally retains a flat multi-page HTML architecture. Shared navigation/footer behavior is synchronized at build time, while sensitive data access is mediated by serverless APIs. See [Architecture](docs/architecture.md) and [Database security](docs/database.md).
+Have a project of your own? Try asking [NexCore Intelligence Beta](https://nexcorelabs.vercel.app/intelligence):
 
-## Local setup
+> How do I submit a project?
 
-Requirements: Node.js 22+, npm, and a modern browser.
+You'll get three steps and a link straight to your dashboard. You can also search by project name or use a course code to look for published [Study Hub](https://nexcore-study-hub.vercel.app/) resources.
 
-```powershell
-npm.cmd ci
-npm.cmd run shell:sync
-npm.cmd run assets:build
-npm.cmd test
-npm.cmd run routes:test
-npm.cmd run release:evidence
-npm.cmd run security:audit
-```
+## Shape what comes next
 
-For browser checks:
+- **Have an idea?** Check the [roadmap](https://nexcorelabs.vercel.app/roadmap) and share your feedback.
+- **Want to help?** Explore [student initiatives](https://nexcorelabs.vercel.app/initiatives) or find a way to participate in the [Contributor Center](https://nexcorelabs.vercel.app/contribute).
+- **Curious how it started?** [Watch NexCore grow](https://nexcorelabs.vercel.app/history) in a video that turns the project's development history into a moving map. For the latest changes, see [What's new](https://nexcorelabs.vercel.app/releases).
 
-```powershell
-npx.cmd playwright install chromium
-npm.cmd run browser:test
-```
+---
 
-The static UI can be served with `npx.cmd http-server . -p 4173 -c-1`. Serverless APIs require Vercel development or a preview deployment with the environment variables below.
+NexCore Labs is not operated, sponsored, or endorsed by Sultan Qaboos University.
 
-## Environment variables
-
-Only names belong in documentation; never commit values.
-
-| Name | Purpose | Scope |
-|---|---|---|
-| `SUPABASE_URL` | Supabase project URL | Server |
-| `SUPABASE_ANON_KEY` or `SUPABASE_PUBLISHABLE_KEY` | User-token validation | Server/public client as configured |
-| `SUPABASE_SERVICE_ROLE_KEY` | Privileged server database operations | Server secret only |
-| `RESEND_API_KEY` | Newsletter/email delivery | Server secret only |
-| `EMAIL_USER`, `EMAIL_PASS` | Legacy mail transport, if still used | Server secret only |
-| `SCANNER_CODE_SECRET` | Project scan-code signing | Server secret only |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Paused Intelligence backend | Server secret only; remove if unused |
-
-PayPal variables are obsolete while payments remain paused and should not exist in production unless a future reviewed release restores that integration.
-
-## Repository map
-
-- `*.html`, `ar/*.html` — paired static pages.
-- `assets/` — shared styles, scripts, images, and release data.
-- `api/` — Vercel serverless endpoints.
-- `lib/api/` — shared authentication, validation, errors, rate limiting, and logging.
-- `config/routes.json` — canonical route registry.
-- `supabase/migrations/` — only executable database schema source of truth.
-- `scripts/`, `tests/` — regression, route, release-evidence, security-contract, and browser checks.
-- `docs/` — architecture, database, deployment, and release runbooks.
-
-## Contributing and security
-
-Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately using [SECURITY.md](SECURITY.md); do not open public security issues. All changes use short-lived `codex/*` or contributor branches, a pull request, and required CI checks.
-
-Licensed under the [MIT License](LICENSE).
+[Contributor guide](CONTRIBUTING.md) · [Developer setup](docs/development.md) · [Report a security issue privately](SECURITY.md) · [MIT License](LICENSE)
