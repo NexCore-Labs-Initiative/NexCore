@@ -852,32 +852,32 @@ function initVersionHighlightBeacon({ isArabic, locale }) {
 
   const copy = isArabic ? {
     open: "ما الجديد",
-    version: "v3.5.0",
+    version: "v3.6.0",
     date: "ديسمبر ٢٠٢٦",
     title: "ما الجديد في NexCore",
     newTag: "جديد",
     improvedTag: "تحسين",
     entries: [
-      "استكشف تاريخ تطوير NexCore Labs بالعربية والإنجليزية عبر عرض Gource.",
-      "افتح مساحة عمل Study Hub من رابط واضح في قائمة الحساب.",
-      "اعثر على فرص الانضمام بسهولة عبر قائمة Core الموحّدة.",
-      "يؤدي سحب إذن الوسائط الخارجية إلى إيقاف فيديو التاريخ في علامات التبويب المفتوحة."
+      "ابحث في المشاريع والموارد وصفحات NexCore من مكان واحد.",
+      "اسأل ذكاء NexCore عن تقديم مشروعك أو الانضمام إلى الفريق.",
+      "ابحث برمز المقرر أو عنوانه بالعربية أو الإنجليزية.",
+      "تظل الإرشادات متاحة حتى لو تعذّر تحميل نتائج البحث."
     ],
     changelog: "سجل التغييرات الكامل",
     markRead: "إخفاء",
     caughtUp: "تم الاطلاع على كل جديد"
   } : {
     open: "What's new",
-    version: "v3.5.0",
+    version: "v3.6.0",
     date: "Dec 2026",
     title: "What's new in NexCore",
     newTag: "New",
     improvedTag: "Improved",
     entries: [
-      "Explore the bilingual history of NexCore Labs in a Gource video.",
-      "Open the Study Hub workspace from its labeled account-menu link.",
-      "Find Careers more easily in the consistent Core menu.",
-      "Revoking External Media permission stops playback across open tabs."
+      "Search projects, resources and NexCore pages in one place.",
+      "Ask NexCore Intelligence how to submit a project or join the team.",
+      "Search by course code or title in English or Arabic.",
+      "Get guidance even when catalogue results are unavailable."
     ],
     changelog: "Full changelog",
     markRead: "Dismiss",
@@ -946,7 +946,7 @@ function initVersionHighlightBeacon({ isArabic, locale }) {
   panel.append(panelHeader, panelTitle, changelog, panelFooter);
   navContainer.appendChild(panel);
 
-  const storageKey = "nexcore_v350_read";
+  const storageKey = "nexcore_v360_read";
   let isOpen = false;
   let isRead = storage?.getItem(storageKey) === "true";
   const applyReadState = () => {

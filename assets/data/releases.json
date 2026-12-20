@@ -2,6 +2,110 @@
   "schema_version": 1,
   "releases": [
     {
+      "version": "v3.6.0",
+      "date": "2026-12-21",
+      "title": {
+        "en": "NexCore Intelligence Beta",
+        "ar": "ذكاء NexCore التجريبي"
+      },
+      "summary": {
+        "en": "Search published projects, Study Hub resources and NexCore pages in English or Arabic. Get step-by-step help for common tasks.",
+        "ar": "ابحث بالعربية أو الإنجليزية في المشاريع المنشورة وموارد مركز الدراسة وصفحات NexCore، واحصل على إرشادات خطوة بخطوة للمهام الشائعة."
+      },
+      "visitor_announcement": {
+        "enabled": true,
+        "benefit": {
+          "en": "Find a project or learn how to submit your own, all from one search box.",
+          "ar": "اعثر على مشروع أو تعرّف على كيفية تقديم مشروعك من مربع بحث واحد."
+        },
+        "highlights": {
+          "en": [
+            "Search published projects by name or topic.",
+            "Find Study Hub resources by course code when available.",
+            "Ask how to submit a project or join the team."
+          ],
+          "ar": [
+            "ابحث عن المشاريع المنشورة بالاسم أو الموضوع.",
+            "ابحث برمز المقرر عن موارد مركز الدراسة المتاحة.",
+            "اسأل عن طريقة تقديم مشروعك أو الانضمام إلى الفريق."
+          ]
+        }
+      },
+      "tags": [
+        "feature",
+        "improvement",
+        "fix"
+      ],
+      "user_updates": {
+        "features": [
+          {
+            "text": {
+              "en": "Search published projects, available Study Hub resources and NexCore pages together, or narrow results with filters.",
+              "ar": "ابحث في المشاريع المنشورة وموارد مركز الدراسة المتاحة وصفحات NexCore معًا، أو حدّد نطاق البحث باستخدام عوامل التصفية."
+            },
+            "evidence": [
+              "file:intelligence.html",
+              "file:ar/intelligence.html",
+              "file:lib/ai/discovery.js"
+            ]
+          },
+          {
+            "text": {
+              "en": "Ask how to submit a project or join the team to see numbered steps and a direct link to the next action.",
+              "ar": "اسأل عن طريقة تقديم مشروع أو الانضمام إلى الفريق لعرض خطوات مرقّمة ورابط مباشر للخطوة التالية."
+            },
+            "evidence": [
+              "file:assets/js/intelligence-knowledge.js",
+              "file:assets/js/intelligence.js"
+            ]
+          }
+        ],
+        "improvements": [
+          {
+            "text": {
+              "en": "Search recognizes Arabic numerals, course codes and common spelling mistakes. Clear the search to return to the starting suggestions.",
+              "ar": "يتعرّف البحث على الأرقام العربية ورموز المقررات وبعض الأخطاء الإملائية الشائعة. امسح البحث للعودة إلى الاقتراحات الأولى."
+            },
+            "evidence": [
+              "file:assets/js/intelligence-core.js",
+              "file:tests/browser/intelligence.spec.js"
+            ]
+          }
+        ],
+        "fixes": [
+          {
+            "text": {
+              "en": "Known answers appear without waiting for either catalogue. If one catalogue is unavailable, results from the other sources remain visible.",
+              "ar": "تظهر الإجابات المعروفة دون انتظار تحميل الدليلين. وإذا تعذّر البحث في أحدهما، تظل نتائج المصادر الأخرى ظاهرة."
+            },
+            "evidence": [
+              "file:assets/js/intelligence.js",
+              "file:lib/ai/discovery.js"
+            ]
+          }
+        ]
+      },
+      "developer_notes": {
+        "technical_changes": [
+          {
+            "text": {
+              "en": "Intelligence uses anonymous, publication-filtered reads and local bilingual answers instead of Gemini chat. Dashboard and project assistance are unchanged.",
+              "ar": "يعتمد ذكاء NexCore على قراءة المحتوى المنشور بصلاحيات الزائر وإجابات محلية باللغتين بدلًا من محادثة Gemini. لم تتغيّر ميزات المساعدة في لوحة التحكم والمشاريع."
+            },
+            "evidence": [
+              "file:api/ai.js",
+              "file:lib/ai/discovery.js",
+              "file:scripts/intelligence-test.js"
+            ]
+          }
+        ]
+      },
+      "source": {
+        "base_tag": "v3.5.0",
+        "target": "v3.6.0"
+      }
+    },
+    {
       "version": "v3.5.0",
       "date": "2026-12-05",
       "title": {
