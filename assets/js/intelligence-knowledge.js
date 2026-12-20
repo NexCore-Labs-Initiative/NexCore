@@ -81,5 +81,26 @@
     account: ['Open the sign-in page to access your NexCore account.', 'افتح صفحة تسجيل الدخول للوصول إلى حسابك في NexCore.'],
     faq: ['Check the FAQ for common questions or open the guide for help using NexCore.', 'راجع الأسئلة الشائعة أو افتح دليل الاستخدام للمساعدة في استخدام NexCore.']
   };
-  return { STUDY_ORIGIN, directory, keywordGroups, names, answers, related };
+  const guides = {
+    'submit-project': {
+      titles: ['Submitting your project', 'تقديم مشروعك'],
+      labels: ['Open Dashboard', 'افتح لوحة التحكم'],
+      steps: [
+        ['Sign in to your NexCore account.', 'Open your Dashboard and choose “Create project”.', 'Complete your project details.'],
+        ['سجّل الدخول إلى حسابك في NexCore.', 'افتح لوحة التحكم واختر «إنشاء المشروع».', 'أكمل تفاصيل مشروعك.']
+      ]
+    },
+    careers: {
+      titles: ['Joining the NexCore team', 'الانضمام إلى فريق NexCore'],
+      labels: ['Explore open roles', 'استعرض الفرص المتاحة'],
+      steps: [
+        ['Review the open roles on the Careers page.', 'Choose a role that fits you and select “Apply for this role”.'],
+        ['راجع الفرص المتاحة في صفحة الانضمام إلى الفريق.', 'اختر الدور المناسب لك وقدّم طلبك.']
+      ]
+    },
+    study: { labels: ['Open Study Hub', 'افتح مركز الدراسة'] },
+    projects: { labels: ['Open Project Hub', 'افتح مركز المشاريع'] },
+    about: { labels: ['About the initiative', 'عن المبادرة'] }
+  };
+  return { STUDY_ORIGIN, directory, keywordGroups, names, answers, related, guides };
 });

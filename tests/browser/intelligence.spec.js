@@ -39,7 +39,12 @@ for (const locale of ['en', 'ar']) {
 
     await page.goto(ar ? '/ar/intelligence.html' : '/intelligence.html');
     await page.locator('#ncc-reject-opt').click();
-    await expect(page.locator('#intelligence-results article')).toHaveCount(4);
+    const starters = page.locator('#intelligence-starters');
+    const clear = page.locator('#intelligence-clear');
+    const action = page.locator('#intelligence-answer-link');
+    const more = page.locator('#intelligence-more');
+    await expect(starters).toBeVisible();
+    await expect(page.locator('#intelligence-results article')).toHaveCount(0);
     expect(searches).toBe(0);
 
     const input = page.locator('#intelligence-query');
@@ -59,26 +64,55 @@ for (const locale of ['en', 'ar']) {
 
     await submit('PHYS2102');
     await expect(page.locator('.intelligence-meta')).toHaveText('PHYS2102');
+    await expect(page.locator('#intelligence-count')).toHaveText(ar ? 'نتيجة واحدة' : '1 result');
+    await expect(starters).toBeHidden();
+    await clear.click();
+    await expect(starters).toBeVisible();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('');
+    const beforeAnswers = searches;
     await page.locator('[data-query]').last().click();
     await expect(page.locator('#intelligence-answer')).toBeVisible();
-    await expect(page.locator('#intelligence-answer a')).toHaveAttribute('href', ar ? '/ar/dashboard' : '/dashboard');
+    await expect(action).toHaveAttribute('href', ar ? '/ar/dashboard' : '/dashboard');
+    await expect(page.locator('#intelligence-steps li')).toHaveCount(3);
+    await expect(page.locator('#intelligence-results article')).toHaveCount(0);
+    await expect(page.locator('#intelligence-heading')).toBeHidden();
+    await expect(page.locator('#intelligence-status')).toBeEmpty();
+    await expect(more.locator('a').first()).toBeHidden();
+    await more.locator('summary').press('Enter');
+    await expect(more.locator('a').first()).toBeVisible();
+    for (const width of [390, 320, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      expect((await action.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    }
+    const answerAudit = await new AxeBuilder({ page }).include('#main-content').analyze();
+    expect(answerAudit.violations).toEqual([]);
 
     service = healthy;
     await submit(ar ? 'كيف أنضم إلى نكست كور؟' : 'How can I join NexCore?');
-    await expect(page.locator('#intelligence-answer a')).toHaveAttribute('href', ar ? '/ar/careers' : '/careers');
-    await expect(page.locator('#intelligence-related a').first()).toHaveAttribute('href', ar ? '/ar/contribute' : '/contribute');
+    await expect(action).toHaveAttribute('href', ar ? '/ar/careers' : '/careers');
+    await expect(more.locator('a').first()).toBeHidden();
+    await expect(more.locator('a').first()).toHaveAttribute('href', ar ? '/ar/contribute' : '/contribute');
+    expect(searches).toBe(beforeAnswers);
     await submit(ar ? 'موارد الفيزياء' : 'Physcis resources');
     await expect(page.locator('#intelligence-results h3 a').first()).toHaveAttribute('href', /#catalogue$/);
-    await expect(page.locator('#intelligence-related a[href*="physics-demo"]')).toBeVisible();
+    await expect(page.locator('#intelligence-results a[href*="physics-demo"]')).toBeVisible();
+    await expect(page.locator('#intelligence-related a[href*="physics-demo"]')).toHaveCount(0);
+    await expect(page.locator('#intelligence-related a[href*="study-hub"]')).toBeVisible();
     await page.setViewportSize({ width: 320, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
     offline = true;
-    await submit(ar ? 'أين مركز الدراسة؟' : 'Where is Study Hub?');
-    await expect(page.locator('#intelligence-results h3 a').first()).toHaveAttribute('href', /^https:\/\/nexcore-study-hub/);
-    await submit(ar ? 'أبغى أضيف مشروعي' : 'I want to add my project');
-    await expect(page.locator('#intelligence-answer a')).toHaveAttribute('href', ar ? '/ar/dashboard' : '/dashboard');
+    await submit('offline query');
     await expect(page.locator('#intelligence-retry')).toBeVisible();
+    const beforeOffline = searches;
+    await submit(ar ? 'أين مركز الدراسة؟' : 'Where is Study Hub?');
+    await expect(action).toHaveAttribute('href', /^https:\/\/nexcore-study-hub/);
+    await submit(ar ? 'أبغى أضيف مشروعي' : 'I want to add my project');
+    await expect(action).toHaveAttribute('href', ar ? '/ar/dashboard' : '/dashboard');
+    await expect(page.locator('#intelligence-retry')).toBeHidden();
+    expect(searches).toBe(beforeOffline);
     offline = false;
 
     await submit('How do I delete my project?');
@@ -98,6 +132,7 @@ for (const locale of ['en', 'ar']) {
     await page.locator('#intelligence-retry').click();
     await expect(page.locator('#intelligence-status')).toContainText(ar ? 'لا توجد نتائج' : 'No matching results');
 
+    await clear.click();
     await page.locator('[data-action="study"]').click();
     await expect(page.locator('#intelligence-results article')).toHaveCount(2);
     await expect(page.locator('[data-filter="study"]')).toHaveAttribute('aria-pressed', 'true');

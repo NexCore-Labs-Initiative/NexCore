@@ -2,6 +2,8 @@
 
 The English and Arabic pages use a shared vanilla JavaScript matcher and submit to `GET /api/ai?discover=1&q=…&locale=en&filter=all`. No discovery request runs on page load or while typing. All searches both public catalogues and the directory. The `project`, `study`, and `explore` filters opt into only that source. The exact normalized FAQ allowlist works in every filter. The legacy Intelligence `chat=1` lane returns 410. Dashboard and project assist keep their existing API behavior.
 
+Complete help answers render locally with a primary action and collapsed related links, even during throttling. The Explore filter also uses the local directory. Catalogue searches retain the discovery endpoint. Clear search returns to the starter cards and resets the filter.
+
 ## Public sources
 
 - **Projects** — anonymous `public.projects` reads with `published=true`, matching Project Hub. Read only public card metadata and link to each localized project page.

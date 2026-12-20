@@ -54,15 +54,18 @@
 
   function faqAnswer(plan, locale, pages) {
     const { submit, page, phrase, subject } = plan;
-    if (submit) return {
-      id: 'submit-project', text: answers['submit-project'][locale === 'ar' ? 1 : 0],
-      label: locale === 'ar' ? 'افتح لوحة التحكم' : 'Open Dashboard',
-      url: localizeUrl('/dashboard', locale)
-    };
-    if (!page || (phrase === subject && !/^(join |انضم |contribute|ساهم|اساهم|من نحن)/.test(subject))) return null;
+    if (!submit && (!page || (phrase === subject && !/^(join |انضم |contribute|ساهم|اساهم|من نحن)/.test(subject)))) return null;
+    const id = submit ? 'submit-project' : page;
+    const guide = knowledge.guides[id];
+    const language = locale === 'ar' ? 1 : 0;
     const target = pages.get(page);
-    const text = answers[page]?.[locale === 'ar' ? 1 : 0] || target.description;
-    return { id: page, text, label: target.title, url: target.url };
+    return {
+      id, text: answers[id]?.[language] || target.description,
+      title: guide?.titles?.[language] || target.title,
+      steps: guide?.steps?.[language],
+      label: guide?.labels?.[language] || target.title,
+      url: submit ? localizeUrl('/dashboard', locale) : target.url
+    };
   }
 
   function localizeUrl(url, locale) {
