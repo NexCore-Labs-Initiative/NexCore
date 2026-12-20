@@ -3,7 +3,6 @@
 const assert = require("assert");
 const { createAiHandler } = require("../api/ai");
 const { authenticateUser, getBearerToken } = require("../lib/ai/auth");
-const { inferScope, pickLexicalChunks, trimReplyWords } = require("../lib/ai/chat-utils");
 const { getAiConfig, missingRequiredConfig } = require("../lib/ai/config");
 const { buildAssistRequest, generateAssistContent } = require("../lib/ai/gemini");
 
@@ -76,7 +75,6 @@ async function run() {
   const config = getAiConfig(validEnv);
   assert.deepStrictEqual(missingRequiredConfig(config), []);
   assert.deepStrictEqual(missingRequiredConfig(getAiConfig({})), ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY"]);
-  assert.strictEqual(config.chat.disabled, true, "Chat must remain disabled during modularization");
   assert.strictEqual(config.assist.model, "models/gemini-flash-latest");
 
   assert.strictEqual(getBearerToken({ authorization: "Bearer token-1" }), "token-1");
@@ -95,18 +93,6 @@ async function run() {
   });
   assert.strictEqual(authSuccess.ok, true);
   assert.strictEqual(receivedClientOptions.options.global.headers.Authorization, "Bearer good-token");
-
-  assert.strictEqual(inferScope("Tell me about NexCore projects", [], false), "nexcore_scope");
-  assert.strictEqual(inferScope("What about that?", [{ role: "user", text: "NexCore roadmap" }], false), "nexcore_scope");
-  assert.strictEqual(inferScope("What is the weather?", [], false), "out_of_scope");
-  assert.strictEqual(trimReplyWords("one two three four", 3), "one two three...");
-  assert.deepStrictEqual(
-    pickLexicalChunks("roadmap", [
-      { title: "Other", content: "Nothing relevant", source: "misc" },
-      { title: "Roadmap", content: "Feature voting", source: "nexcore" },
-    ], 1),
-    [{ title: "Roadmap", content: "Feature voting", source: "nexcore" }]
-  );
 
   const requestShape = buildAssistRequest({ config: { temperature: 0.7 }, contents: [] }, "models/gemini-flash-latest");
   assert.deepStrictEqual(requestShape.config.thinkingConfig, { thinkingBudget: 0 });
@@ -187,14 +173,14 @@ async function run() {
   }), unusedUsageResponse);
   assert.deepStrictEqual(unusedUsageResponse.body, { used: 0, remaining: 3, max: 3 });
 
-  const disabledChatResponse = responseMock();
+  const retiredChatResponse = responseMock();
   await handler(request({
     method: "POST",
     headers: { authorization: "Bearer good-token" },
     query: { chat: "1" },
-  }), disabledChatResponse);
-  assert.strictEqual(disabledChatResponse.statusCode, 503);
-  assert.strictEqual(disabledChatResponse.body.error, "NexCore Intelligence is under development");
+  }), retiredChatResponse);
+  assert.strictEqual(retiredChatResponse.statusCode, 410);
+  assert.strictEqual(retiredChatResponse.body.code, "chat_retired");
 
   const assistResponse = responseMock();
   await handler(request({
