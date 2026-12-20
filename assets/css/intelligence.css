@@ -28,6 +28,7 @@
 .intelligence-page button:hover, .intelligence-suggestions a:hover { border-color: #6ee7f370; }
 .intelligence-page :is(button, input, a):focus-visible { outline: 2px solid #6ee7f3; outline-offset: 4px; }
 .intelligence-suggestions > span { font-size: 12px; color: #a8b0bf; margin-inline-end: 5px; }
+#intelligence-related a { max-width: 100%; overflow-wrap: anywhere; }
 .intelligence-discovery { margin: 38px 0; }
 .intelligence-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .intelligence-section-heading h2 { font-size: 20px; margin: 0; }

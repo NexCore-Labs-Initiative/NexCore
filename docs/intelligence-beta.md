@@ -12,7 +12,9 @@ The server uses the existing `SUPABASE_URL` and `SUPABASE_ANON_KEY` (or `SUPABAS
 
 ## Ranking and response
 
-Exact normalized course codes rank first, then exact resource/course/page titles, verified title aliases and whole-word keywords. Numeral aliases are derived from each course's own verified titles. Complete normalized project submission variants return a localized FAQ with the appropriate Dashboard link. Unknown questions return results or an empty state without an answer.
+The shared matcher identifies navigation, study, projects, contribution, information or assistance before removing filler words. A named destination or course code takes precedence. Other matches use titles, course-specific aliases, topic/category and description coverage, with an intent bonus. A second pass can correct one edit or adjacent swap in known subject vocabulary only when the original search has no results. It never rewrites course identifiers or triggers an answer.
+
+Maintain bilingual phrases, destinations, answers and relationships in `assets/js/intelligence-knowledge.js`. Only complete recognized subjects and actions produce answers. The API adds `intent`, up to three `suggestions` with title and URL, and a localized link label on each answer. Incomplete catalogues get browse links first. If the endpoint fails, the browser runs the same rules using only the directory. No visitor history is stored.
 
 The response includes `status` (`ok`, `no_match`, `partial`, `unavailable`), optional `answer`, typed `results`, and per-source states. Empty successful sources remain healthy. An outage or incomplete scan is distinct from no-match. The endpoint reads up to 201 rows per selected live source and ranks at most the first 200. The extra row marks incomplete coverage. Keep the PostgREST maximum rows above 200 to retain that overflow check. Responses have at most 12 results and use `no-store`. The existing per-instance limiter returns 429 with `Retry-After`. Concurrent reads share only in-flight requests.
 

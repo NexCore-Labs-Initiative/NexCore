@@ -40,7 +40,7 @@
     });
   }
 
-  function render({ results, answer, sources, status: outcome }, initial = false) {
+  function render({ results, answer, suggestions, sources, status: outcome }, initial = false) {
     byId('results-title').textContent = initial ? text('Start exploring', 'ابدأ الاستكشاف') : text('Search results', 'نتائج البحث');
     const cards = results.filter(result => resultLabels[result.type] && core.safeUrl(result.url)).map(result => {
       const article = document.createElement('article');
@@ -75,7 +75,7 @@
     byId('answer-text').textContent = answerPanel.hidden ? '' : answer.text;
     byId('answer-link').replaceChildren();
     if (!answerPanel.hidden) {
-      byId('answer-link').append(link(text('Open Dashboard', 'افتح لوحة التحكم'), answer.url));
+      byId('answer-link').append(link(answer.label || text('Learn more', 'اعرف المزيد'), answer.url));
     }
 
     const messages = [];
@@ -95,8 +95,8 @@
     status.textContent = messages.join('\n');
     retry.hidden = outcome === 'rate_limited' || !Object.values(sources).includes('unavailable');
 
-    const browse = directory.filter(record => ['page:study', 'page:projects', 'page:guide'].includes(record.id));
-    byId('related').replaceChildren(...browse.map(record => link(record.title, record.url)));
+    const browse = suggestions || directory.filter(record => ['page:study', 'page:projects', 'page:guide'].includes(record.id));
+    byId('related').replaceChildren(...browse.filter(item => core.safeUrl(item.url)).map(record => link(record.title, record.url)));
   }
 
   function fallback(query, selected, outcome) {

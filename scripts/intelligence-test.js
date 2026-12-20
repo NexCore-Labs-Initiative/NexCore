@@ -80,7 +80,76 @@ async function call(handle, q, { locale = 'en', filter = 'all', ip = 'test-defau
   return response;
 }
 
+async function regression() {
+  const { handle } = setup({
+    projects: [publicProject, { ...publicProject, slug: 'app', name: 'Student App', category: 'software', card_description: 'Coding' }],
+    study_hub_resources: [{ ...physics2, title: 'Exercises', title_ar: 'تمارين' }, physics1]
+  });
+  let count = 0;
+  async function check(q) {
+    const locale = /[ء-ي]/.test(q) ? 'ar' : 'en';
+    const response = await call(handle, q, { locale, ip: 'regression-' + Math.floor(count++ / 40) });
+    assert.equal(response.statusCode, 200);
+    const body = response.body;
+    assert(body.suggestions.length <= 3 && body.suggestions.every(item => core.safeUrl(item.url)), q);
+    return body;
+  }
+
+  const destinations = {
+    study: ['Study Hub', 'Where is Study Hub?', 'NexCore Study Hub', 'Open Study Hub', 'أين مركز الدراسة؟', 'وين مركز الدراسة', 'مركز الدراسة'],
+    projects: ['Projects', 'Project Hub', 'مشاريع', 'المشاريع', 'مركز المشاريع', 'Show me projects'],
+    careers: ['How can I join NexCore?', 'كيف أنضم إلى نكست كور؟', 'How do I join the team?', 'كيف انضم للفريق؟', 'Careers', 'Join NexCore Labs'],
+    contribute: ['Contribute', 'How can I contribute?', 'ساهم', 'كيف أساهم في NexCore؟'],
+    about: ['What is NexCore Labs?', 'ما هو نكس كور؟', 'About NexCore', 'من نحن'],
+    tools: ['Tools', 'What tools does NexCore provide?', 'أدوات', 'أدوات NexCore'],
+    initiatives: ['Initiatives', 'مبادرات', 'NexCore initiatives'],
+    account: ['Sign in', 'How do I sign in?', 'كيف أسجل الدخول؟', 'حسابي'],
+    roadmap: ['roadmap', 'خارطة الطريق', 'road map'],
+    faq: ['Support', 'FAQ', 'الأسئلة الشائعة', 'كيف أحصل على الدعم؟'],
+    guide: ['guide', 'How to Use NexCore', 'دليل الاستخدام'],
+    history: ['History', 'تاريخ NexCore']
+  };
+  for (const [id, queries] of Object.entries(destinations)) {
+    for (const q of queries) assert.equal((await check(q)).results[0]?.id, 'page:' + id, q);
+  }
+  for (const q of ['How do I submit a project?', 'How can I submit my project?', 'How can I publish my project?',
+    'I want to add my project.', 'Submit a project', 'كيف أرسل مشروعي؟', 'كيف أقدم مشروعي؟', 'أبغى أضيف مشروعي.', 'كيف أضيف مشروعًا؟']) {
+    const body = await check(q);
+    assert.equal(body.answer?.id, 'submit-project', q);
+    assert.equal(body.intent, 'assistance');
+  }
+  for (const q of ['How do I delete my project?', 'Submit and edit my project', 'Withdraw my project',
+    'How can I edit my project?', 'كيف أسحب مشروعي؟', 'كيف أحذف مشروعي؟', 'كيف أعدل مشروعي؟',
+    'submt my project', 'كيف أقدم مشروعي بدون حساب؟', 'do not submit my project', 'random unrelated text', 'عبارة مجهولة تماما']) {
+    const body = await check(q);
+    assert.equal(body.answer, null, q);
+    assert.equal(body.status, 'no_match', q);
+  }
+  for (const q of ['PHYS2102 notes', 'ملخص PHYS ٢١٠٢', 'فيزياء ٢', 'Physics II', 'PHYS-2102 exercises']) {
+    assert.deepEqual((await check(q)).results.map(item => item.id), ['study:physics-ii'], q);
+  }
+  for (const q of ['Physcis resources', 'physis resources', 'I need physics notes', 'موارد الفيزياء', 'ملخصات فيزياء']) {
+    const body = await check(q);
+    assert.equal(body.results[0]?.type, 'study_resource', q);
+    assert.equal(body.intent, 'study');
+    assert(body.suggestions.some(item => item.url.includes('physics-demo')), q);
+  }
+  for (const q of ['physics projects', 'مشاريع الفيزياء', 'Show me software projects', 'مشاريع البرمجيات']) {
+    const body = await check(q);
+    assert.equal(body.intent, 'projects', q);
+    assert.equal(body.results[0]?.type, 'project', q);
+  }
+  assert.equal((await check('PHYS2103 notes')).status, 'no_match');
+  assert.equal((await check('How can I join NexCore?')).answer.url, '/careers');
+  assert.equal((await check('كيف أنضم إلى نكست كور؟')).answer.url, '/ar/careers');
+  assert.equal((await check('What is NexCore Labs?')).intent, 'information');
+  assert.equal((await check('Where is Study Hub?')).intent, 'navigation');
+  assert(count >= 60);
+  console.log('Intelligence ranking and answers:', count, 'bilingual checks passed.');
+}
+
 async function run() {
+  await regression();
   const { handle, requests, clients } = setup({ projects: [publicProject], study_hub_resources: [physics2, physics1] });
   const [english, arabic] = await Promise.all([
     call(handle, 'physics projects'), call(handle, 'مشاريع الفيزياء', { locale: 'ar', token: 'owner-session' })

@@ -20,12 +20,14 @@ for (const locale of ['en', 'ar']) {
     let service = populated;
     let searches = 0;
     let throttle = false;
+    let offline = false;
     await page.route('**/api/ai?**', async route => {
       const request = route.request();
       expect(request.method()).toBe('GET');
       const query = Object.fromEntries(new URL(request.url()).searchParams);
       expect(query.discover).toBe('1');
       searches++;
+      if (offline) return route.abort();
       if (throttle) {
         return route.fulfill({
           status: 429, headers: { 'Retry-After': '60' }, json: { code: 'rate_limited' }
@@ -62,6 +64,23 @@ for (const locale of ['en', 'ar']) {
     await expect(page.locator('#intelligence-answer a')).toHaveAttribute('href', ar ? '/ar/dashboard' : '/dashboard');
 
     service = healthy;
+    await submit(ar ? 'كيف أنضم إلى نكست كور؟' : 'How can I join NexCore?');
+    await expect(page.locator('#intelligence-answer a')).toHaveAttribute('href', ar ? '/ar/careers' : '/careers');
+    await expect(page.locator('#intelligence-related a').first()).toHaveAttribute('href', ar ? '/ar/contribute' : '/contribute');
+    await submit(ar ? 'موارد الفيزياء' : 'Physcis resources');
+    await expect(page.locator('#intelligence-results h3 a').first()).toHaveAttribute('href', /#catalogue$/);
+    await expect(page.locator('#intelligence-related a[href*="physics-demo"]')).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    offline = true;
+    await submit(ar ? 'أين مركز الدراسة؟' : 'Where is Study Hub?');
+    await expect(page.locator('#intelligence-results h3 a').first()).toHaveAttribute('href', /^https:\/\/nexcore-study-hub/);
+    await submit(ar ? 'أبغى أضيف مشروعي' : 'I want to add my project');
+    await expect(page.locator('#intelligence-answer a')).toHaveAttribute('href', ar ? '/ar/dashboard' : '/dashboard');
+    await expect(page.locator('#intelligence-retry')).toBeVisible();
+    offline = false;
+
     await submit('How do I delete my project?');
     await expect(page.locator('#intelligence-answer')).toBeHidden();
     await expect(page.locator('#intelligence-status')).toContainText(ar ? 'لا توجد نتائج' : 'No matching results');

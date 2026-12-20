@@ -1,6 +1,6 @@
 /* Improved Service Worker — robust caching, offline fallback, and runtime strategies */
 const CACHE_VERSION = 'v3.5.0';
-const CACHE_BUILD = '20261205.intelligence-enhancements.2';
+const CACHE_BUILD = '20261221.intelligence-enhancements.3';
 const CACHE_PREFIX = 'nexcore-cache-';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}-${CACHE_BUILD}`;
 const IMAGE_CACHE_PREFIX = 'nexcore-images-';
@@ -8,6 +8,7 @@ const IMAGE_CACHE = `${IMAGE_CACHE_PREFIX}${CACHE_VERSION}-${CACHE_BUILD}`;
 
 const PRECACHE_URLS = [
   '/assets/css/intelligence.css',
+  '/assets/js/intelligence-knowledge.js',
   '/assets/js/intelligence-core.js',
   '/assets/js/intelligence.js',
   '/careers',
