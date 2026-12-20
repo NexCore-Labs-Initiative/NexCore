@@ -20,7 +20,7 @@ function createAiHandler({
   logger = console,
 } = {}) {
   const config = getAiConfig(env);
-  const discover = createDiscovery({ createClient: createClientImpl, config: config.shared });
+  const discover = createDiscovery({ createClient: createClientImpl, config: config.shared, logger });
   const handleAssist = createAssistHandler({
     GoogleGenAI: GoogleGenAIImpl,
     config: { ...config.assist, geminiApiKey: config.shared.geminiApiKey },

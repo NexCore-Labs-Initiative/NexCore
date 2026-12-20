@@ -32,10 +32,11 @@ const fixtures = {
 function setup(rows = fixtures) {
   const requests = [];
   const clients = [];
+  const warnings = [];
   const handle = createAiHandler({
-    env: { SUPABASE_URL: 'https://public.example', SUPABASE_PUBLISHABLE_KEY: 'public-key' },
+    env: { SUPABASE_URL: ' https://public.example\n', SUPABASE_PUBLISHABLE_KEY: 'public-key\r\n' },
     GoogleGenAIImpl: class { constructor() { assert.fail('Search must never construct a Gemini client'); } },
-    logger: { error() {} },
+    logger: { error() {}, warn(...args) { warnings.push(args); } },
     createClientImpl(url, key, options) {
       clients.push(options);
       assert.equal(url, 'https://public.example');
@@ -56,14 +57,15 @@ function setup(rows = fixtures) {
             async abortSignal(signal) {
               assert(signal instanceof AbortSignal);
               // Return even restricted rows to exercise the second publication gate.
-              return rows[table] ? { data: rows[table].slice(0, read.limit) } : { error: { code: 'unavailable' } };
+              return rows[table] ? { data: rows[table].slice(0, read.limit) } :
+                { status: 401, error: { message: 'Invalid API key: secret' } };
             }
           };
         }
       };
     }
   });
-  return { handle, requests, clients };
+  return { handle, requests, clients, warnings };
 }
 
 async function call(handle, q, { locale = 'en', filter = 'all', ip = 'test-default', method = 'GET', query, token } = {}) {
@@ -213,6 +215,8 @@ async function run() {
 
   const outage = setup({ projects: [publicProject], study_hub_resources: null });
   assert.equal((await call(outage.handle, 'physics')).body.status, 'partial');
+  assert.deepEqual(outage.warnings, [['Intelligence catalogue unavailable',
+    { table: 'study_hub_resources', stage: 'api-key', status: 401 }]]);
   assert.equal((await call(outage.handle, 'no matching words')).body.status, 'unavailable');
   const empty = setup({ projects: [], study_hub_resources: [] });
   assert.equal((await call(empty.handle, 'no matching words')).body.status, 'no_match');
