@@ -1,5 +1,26 @@
 # Changelog
 
+## v3.6.0 - 21 December 2026
+
+### NexCore Intelligence Beta
+
+#### New Features
+
+- Search published projects, available Study Hub resources and NexCore pages together, or narrow results with filters.
+- Ask how to submit a project or join the team to see numbered steps and a direct link to the next action.
+
+#### Improvements
+
+- Search recognizes Arabic numerals, course codes and common spelling mistakes. Clear the search to return to the starting suggestions.
+
+#### Fixes
+
+- Known answers appear without waiting for either catalogue. If one catalogue is unavailable, results from the other sources remain visible.
+
+#### Developer Notes
+
+- Intelligence uses anonymous, publication-filtered reads and local bilingual answers instead of Gemini chat. Dashboard and project assistance are unchanged.
+
 ## v3.5.0 - 5 December 2026
 
 ### Development History & Navigation
