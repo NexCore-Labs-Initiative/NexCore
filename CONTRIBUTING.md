@@ -2,6 +2,8 @@
 
 Thanks for helping improve NexCore Labs. Keep changes focused, bilingual, privacy-conscious, and truthful about unfinished features.
 
+For local setup, environment variables, and test commands, see the [developer guide](docs/development.md).
+
 ## Workflow
 
 1. Start from current `main` and create a short-lived branch such as `codex/fix-menu-focus`.
