@@ -6,31 +6,90 @@
     <meta name="robots" content="noindex,nofollow" />
     <title>Study Hub Editorial · NexCore Labs</title>
     <link rel="icon" href="assets/images/nexcore-icon.png" />
-    <link rel="stylesheet" href="assets/css/study-hub-admin.css?v=1" />
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/arabic.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Tajawal:wght@400;500;700;800&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/study-hub-admin.css?v=20261222" />
   </head>
-  <body>
-    <header class="topbar">
-      <a class="brand" href="index.html">NexCore Labs</a>
-      <nav aria-label="Navigation">
-        <a href="dashboard.html" data-i18n="dashboard">Dashboard</a>
-        <a
-          href="admin-users.html"
-          id="labsAdminLink"
-          hidden
-          data-i18n="labsAdmin"
-          >Labs administration</a
-        >
-        <a href="ar/study-hub-admin.html" lang="ar" id="localeLink">العربية</a>
-      </nav>
+  <body class="hub-page">
+    <header class="navbar" role="navigation" aria-label="Primary navigation">
+      <div class="nav-container">
+        <div class="logo">
+          <div id="logo" aria-label="NexCore Labs">NexCore<span>Labs</span></div>
+        </div>
+
+        <div class="dropdown">
+        <button class="core-menu" id="coreMenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="myDropdown" title="Open menu">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="dot" aria-hidden="true"></span>
+          <span class="dot" aria-hidden="true"></span>
+        </button>
+
+        <div id="myDropdown" class="dropdown-content">
+          <a href="ar/study-hub-admin.html" class="lang-switch-pill mixed-content" title="View Arabic site">
+              <div class="pill-slider"></div>
+              <span class="pill-text en-text"><img src="assets/images/uk.webp" alt="United Kingdom flag"> EN</span>
+              <span class="pill-text ar-text"><img src="assets/images/oman.webp" alt="Oman flag"> ع</span>
+          </a>
+
+          <a href="auth.html" class="magic-signup fade" title="Sign in to your account"><i class="fa-solid fa-key"></i> Access the Core</a>
+
+          <input type="search" placeholder="What?..." id="myInput" onkeyup="filterFunction()" title="Search...">
+
+          <div class="menu-section-title">Platform</div>
+
+          <a href="initiatives.html" class="fade" data-initiatives-nav title="NexCore Labs Initiatives"><i class="fa-solid fa-cube"></i> Initiatives</a>
+          <a href="/contribute" class="fade" data-contribute-nav title="Contributor Center"><i class="fa-solid fa-handshake-angle" aria-hidden="true"></i> Contributor Center</a>
+
+          <a href="hub.html" class="fade mt-0" title="NexCore Labs Hub"><span class="menu-dots-icon" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></span> Hub</a>
+
+
+          <div class="menu-section-title">NexCore</div>
+
+          <a href="index.html#tools" class="mt-0" title="Tools & Systems"><i class="fa-solid fa-screwdriver-wrench"></i> Tools & Systems</a>
+
+          <a href="index.html#about" title="About NexCore Labs"><i class="fa-solid fa-circle-info"></i> About Us</a>
+
+          <a href="index.html#team" title="NexCore Labs Team"><i class="fa-solid fa-users"></i> Our Team</a>
+          <a href="/careers" class="fade" data-careers-nav><i class="fa-solid fa-briefcase" aria-hidden="true"></i> Careers <span class="new-badge">New</span></a>
+
+          <a href="index.html#contact" title="Contact NexCore Labs"><i class="fa-solid fa-paper-plane"></i> Contact Us</a>
+
+          <div class="menu-section-title">Updates</div>
+
+          <a href="roadmap.html" class="fade mt-0" title="Feature requests and roadmap board"><i class="fa-solid fa-route"></i> Feature Board</a>
+
+          <a href="releases.html" class="fade" title="Releases & Updates"><i class="fa-solid fa-clock-rotate-left"></i> Releases / Updates</a>
+
+          <a href="/history" class="fade" title="Our development history"><i class="fa-solid fa-play"></i> Our Journey</a>
+
+          <div class="menu-section-title">Help</div>
+
+          <a href="faq.html" class="fade mt-0" title="FAQ & Support"><i class="fa-solid fa-circle-question"></i> FAQ</a>
+
+          <a href="how-to-use.html" class="fade" title="How to Use NexCore Labs"><i class="fa-solid fa-book-open"></i> How to Use</a>
+
+          <div class="menu-section-title">Policies</div>
+
+          <a href="pricing-policy.html" class="fade mt-0" title="Pricing and Billing Policy"><i class="fa-solid fa-receipt"></i> Pricing Policy</a>
+
+          <a href="terms.html" class="fade mt-0" title="Terms of Service"><i class="fa-solid fa-file-contract"></i> Terms</a>
+
+          <a href="privacy-policy.html" class="fade" title="Privacy Policy"><i class="fa-solid fa-shield-halved"></i> Privacy Policy</a>
+        </div>
+        </div>
+      </div>
     </header>
-    <main class="shell">
-      <div class="intro">
-        <span class="eyebrow">NexCore Study Hub</span>
-        <h1 data-i18n="heading">Resource workspace</h1>
-        <p class="muted" data-i18n="intro">
-          Prepare resources from reviewed contributions. Drafts stay private
-          until a Labs administrator publishes them.
-        </p>
+    <main class="hub-shell">
+      <div class="crumb"><a href="dashboard.html" data-i18n="dashboard"></a> / <span>Study Hub</span>
+        <a class="catalogue" href="https://nexcore-study-hub.vercel.app/#catalogue" target="_blank" rel="noopener noreferrer" data-i18n="catalogue"></a>
+      </div>
+      <div class="hero-row"><h1 data-i18n="heading"></h1>
+        <button id="newResource" class="primary" hidden data-i18n="new"></button>
       </div>
       <div
         id="message"
@@ -47,6 +106,22 @@
         >
       </p>
       <div id="app" hidden>
+        <nav id="hubTabs">
+          <a href="#overview" data-i18n="overview"></a>
+          <a href="#submissions" hidden><span data-i18n="inbox"></span> <b id="pendingTotal"></b></a>
+          <a href="#resources" data-i18n="library"></a>
+          <a href="#administration" hidden data-i18n="administration"></a>
+        </nav>
+        <section id="overview" hidden>
+          <div id="metrics"></div>
+          <div class="overview-grid">
+            <section class="panel"><h2 data-i18n="attention"></h2><div id="attention"></div></section>
+            <section class="panel"><h2 data-i18n="recent"></h2><div id="recent"></div>
+              <a href="#resources" data-i18n="all"></a></section>
+          </div>
+        </section>
+        <section id="resources" class="panel" hidden>
+        <h2 data-i18n="library"></h2>
         <div class="toolbar">
           <input
             id="queueSearch"
@@ -64,18 +139,20 @@
             <option value="published" data-i18n="published">Published</option>
             <option value="archived" data-i18n="archived">Archived</option>
           </select>
+          <select id="courseFilter"></select><select id="semesterFilter"></select><select id="typeFilter"></select>
           <button id="refresh" data-i18n="refresh">Refresh queue</button
-          ><button id="newResource" class="primary" data-i18n="new">
-            New resource
-          </button>
+          >
         </div>
-        <div class="workspace">
+
           <aside
             class="panel queue"
             id="queue"
             aria-label="Resource queue"
           ></aside>
-          <section class="panel" id="editorPanel">
+        </section>
+          <section id="editorPanel" hidden>
+            <div class="editor-bar"><a id="backLink"></a><button id="reloadItem" data-i18n="refresh"></button></div>
+            <div class="editor-layout"><div class="panel">
             <h2 id="editorHeading" data-i18n="choose">
               Choose a resource or create a draft
             </h2>
@@ -210,10 +287,10 @@
                   </div>
                 </details>
               </fieldset>
-              <div class="actions" id="actions"></div>
+
             </form>
             <div id="warnings" class="note" hidden></div>
-            <div id="preview" class="preview" hidden></div>
+
             <details id="comparisonPanel" hidden>
               <summary data-i18n="compare">
                 Compare approved content and proposal
@@ -242,10 +319,16 @@
               <summary data-i18n="history">Review history</summary>
               <ol id="history" class="history"></ol>
             </details>
+            <div class="actions" id="actions"></div>
+          </div>
+              <aside><div id="preview" class="preview panel" hidden></div>
+              <div class="panel"><h3 data-i18n="readiness"></h3><div id="checks"></div></div></aside>
+            </div>
           </section>
-        </div>
         <section id="adminTools" class="admin-tools panel" hidden>
           <h2 data-i18n="adminTools">Administrator tools</h2>
+          <a href="admin-users.html" id="labsAdminLink" hidden data-i18n="labsAdmin"></a>
+          <div id="integration"></div>
           <div class="split">
             <div>
               <h3 data-i18n="editors">Study Hub Editors</h3>
@@ -280,9 +363,11 @@
         Files remain on Google Drive.
       </footer>
     </main>
+    <script src="assets/js/script.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.1/dist/umd/supabase.min.js"></script>
     <script src="assets/js/supabase-client.js"></script>
-    <script src="assets/js/study-hub-intake-ui.js?v=3"></script>
-    <script src="assets/js/study-hub-admin.js?v=2"></script>
+    <script src="assets/js/auth-ui-db.js"></script>
+    <script src="assets/js/study-hub-intake-ui.js?v=20261222"></script>
+    <script src="assets/js/study-hub-admin.js?v=20261222"></script>
   </body>
 </html>

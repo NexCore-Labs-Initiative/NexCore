@@ -5,7 +5,20 @@
   const words = {
     dashboard: ["Dashboard", "لوحة التحكم"],
     labsAdmin: ["Labs administration", "إدارة Labs"],
-    heading: ["Resource workspace", "مساحة إدارة الموارد"],
+    heading: ["Study Hub workspace", "مساحة عمل Study Hub"],
+    overview: ["Overview","نظرة عامة"],
+    inbox: ["Submissions","المساهمات"],
+    library: ["Resources","الموارد"],
+    administration: ["Administration","الإدارة"],
+    catalogue: ["Open catalogue ↗","عرض المكتبة ↗"],
+    recent: ["Recently updated","آخر التحديثات"],
+    attention: ["Needs your attention","بانتظارك"],
+    readiness: ["Publication checklist","متطلبات النشر"],
+    clearQueue: ["No reviews waiting.","لا توجد مراجعات معلقة."],
+    drafts: ["Drafts","المسودات"],
+    pendingCount: ["Pending submissions","مساهمات معلقة"],
+    fileInfo: ["File and attribution","الملف ونسب المساهمة"],
+    back: ["Back","رجوع"],
     intro: [
       "Prepare resources from reviewed contributions. Drafts stay private until a Labs administrator publishes them.",
       "جهّز الموارد من المساهمات التي راجعها الفريق. تبقى المسودات خاصة حتى يعتمدها وينشرها مسؤول Labs.",
@@ -229,6 +242,7 @@
   $("queueFilter").setAttribute("aria-label", t("all"));
   $("queue").setAttribute("aria-label", t("all"));
   function message(text, error = false) {
+    $("message").hidden = text === t("ready");
     $("message").textContent = text;
     $("message").classList.toggle("error", error);
   }
@@ -244,7 +258,7 @@
       message(intake.errorText(e), true);
       const link = element("button", ar ? "فتح المورد الموجود" : "Open existing resource");
       link.type = "button";
-      link.onclick = () => run(() => open(e.resourceId));
+      link.onclick = () => { if (!state.dirty || confirm(t("unsaved"))) run(() => open(e.resourceId)); };
       $("message").append(link);
       return;
     }
@@ -279,6 +293,7 @@
                     : "unavailable";
     message(t(key), true);
     if (e.status === 401 || e.status === 403) {
+      $("newResource").hidden = true;
       $("app").hidden = true;
       $("signIn").hidden = e.status !== 401;
     }
@@ -308,7 +323,7 @@
   async function run(fn) {
     if (state.busy) return;
     state.busy = true;
-    document.querySelectorAll("button").forEach((b) => {
+    document.querySelectorAll(".hub-shell button").forEach((b) => {
       b.disabled = true;
     });
     try {
@@ -322,7 +337,7 @@
       state.busy = false;
       $("contentFields").disabled =
         !!state.selected && state.revision?.state !== "draft";
-      document.querySelectorAll("button").forEach((b) => {
+      document.querySelectorAll(".hub-shell button").forEach((b) => {
         b.disabled = false;
       });
       intake.lock();
@@ -381,6 +396,113 @@
       (r) => r.resource_id === id && ["draft", "submitted"].includes(r.state),
     );
   }
+  let view = "", parent = "resources", scrollTop = 0;
+  const tabs = [...$("hubTabs").querySelectorAll("a")];
+  const panels = {overview:"overview", submissions:"submissionsPanel",
+    resources:"resources", administration:"adminTools", editor:"editorPanel"};
+  function display(next) {
+    if (next === "editor" && view !== "editor") {
+      parent = view || "resources";
+      scrollTop = window.scrollY;
+    }
+    const returning = view === "editor" && next === parent;
+    view = next;
+    for (const [key,id] of Object.entries(panels)) $(id).hidden = key !== next;
+    const active = next === "editor" ? (state.submission ? "submissions" : "resources") : next;
+    for (const tab of tabs) {
+      if (tab.hash === "#" + active) tab.setAttribute("aria-current","page");
+      else tab.removeAttribute("aria-current");
+    }
+    $("backLink").href = "#" + parent;
+    $("backLink").textContent = t("back") + " · " + t(({resources:"library",submissions:"inbox"})[parent] || parent);
+    $("newResource").hidden = next === "editor";
+    $("message").hidden = true;
+    const target = next === "editor" ? $("editorHeading") : $(panels[next]);
+    target.tabIndex = -1;
+    target.focus({preventScroll:true});
+    window.scrollTo({top:returning ? scrollTop : 0,behavior:"instant"});
+  }
+  function navigate(next, replace = false) {
+    if (next !== "editor" && !tabs.some(a => !a.hidden && a.hash === "#" + next)) next = "overview";
+    if (view === "editor" && next !== view) {
+      if (state.dirty && !confirm(t("unsaved"))) {
+        history.replaceState(null,"","#editor");
+        return;
+      }
+      state.dirty = false;
+      state.selected = state.revision = null;
+      intake.clear();
+    }
+    if (location.hash !== "#" + next)
+      history[replace ? "replaceState":"pushState"](null,"","#" + next);
+    if (next === "editor") {
+      history.replaceState({resource:state.selected?.id,submission:state.submission?.id},"","#editor");
+    }
+    display(next);
+  }
+  function overview() {
+    const rows = state.resources.map(r => {
+      const rev = pending(r.id);
+      return {id:r.id, status:rev?.state || r.status, data:rev?.content || r.content,
+        time:rev?.updated_at || r.updated_at};
+    }).filter(r=>r.data).sort((a,b)=>b.time.localeCompare(a.time));
+    const waiting = rows.filter(r=>r.status === "submitted");
+    const total = $("pendingTotal").textContent;
+    $("metrics").replaceChildren();
+    $("attention").replaceChildren();
+    $("recent").replaceChildren();
+    function filterBy(status) {
+      for (const key of ["queueSearch","courseFilter","typeFilter","semesterFilter"]) $(key).value = "";
+      $("queueFilter").value = status;
+      renderQueue();
+      navigate("resources");
+    }
+    function metric(label, count, icon, action) {
+      const b = element("button", null, "metric");
+      b.append(element("i",null,"fa-solid fa-"+icon),element("span",t(label)),element("strong",count));
+      b.onclick = action;
+      $("metrics").append(b);
+    }
+    if (state.isAdmin) {
+      metric("pendingCount",total || "—","inbox",()=>intake.pending());
+      if (Number(total)) {
+        const b = element("button",t("pendingCount")+" · "+total,"queue-item");
+        b.onclick = ()=>intake.pending();
+        $("attention").append(b);
+      }
+    }
+    metric("drafts",rows.filter(r=>r.status==="draft").length,"pen-to-square",()=>filterBy("draft"));
+    metric("submitted",waiting.length,"clock",()=>filterBy("submitted"));
+    metric("published",rows.filter(r=>r.status==="published").length,"book-open",()=>filterBy("published"));
+    function list(id, items, empty) {
+      for (const r of items.slice(0,5)) {
+        const b = element("button",null,"queue-item");
+        b.append(element("strong",r.data.title || t("new")),element("small",
+          [courseName(r.data.course_id) || r.data.course_proposal?.code,
+          new Date(r.time).toLocaleDateString(ar?"ar-OM":"en-GB")].filter(Boolean).join(" · ")),
+          element("span",t(r.status),"badge "+r.status));
+        b.onclick = ()=>run(()=>open(r.id));
+        $(id).append(b);
+      }
+      if (!$(id).children.length) $(id).append(element("p",t(empty),"muted"));
+    }
+    list("attention",state.isAdmin ? waiting : rows.filter(r=>r.status==="draft"),"clearQueue");
+    list("recent",rows,"empty");
+  }
+  function filters() {
+    for (const [id,label,values] of [
+      ["courseFilter","course",state.courses.map(c=>[c.id,courseName(c.id)])],
+      ["semesterFilter","semester",state.settings.semesters.map(x=>[x,x])],
+      ["typeFilter","type",state.settings.resource_types.map(x=>[x,ar ? typeAr[x] || x : x])]
+    ]) {
+      const current = $(id).value;
+      options(id,values,t(label));
+      $(id).value = current;
+      if ($(id).selectedIndex < 0) $(id).selectedIndex = 0;
+      $(id).setAttribute("aria-label",t(label));
+      $(id).onchange = renderQueue;
+    }
+  }
   function renderQueue() {
     const q = $("queueSearch").value.trim().toLowerCase(),
       filter = $("queueFilter").value;
@@ -395,6 +517,9 @@
         if (resource.status === "draft" && !revision && !resource.content)
           return;
         if (filter !== "all" && filter !== status) return;
+        if (($("courseFilter").value && $("courseFilter").value !== (content.course_id || resource.course_id)) ||
+            ($("semesterFilter").value && $("semesterFilter").value !== content.semester) ||
+            ($("typeFilter").value && $("typeFilter").value !== content.type)) return;
         const title = content.title || t("new"),
           course =
             courseName(content.course_id || resource.course_id) ||
@@ -409,8 +534,8 @@
         );
         button.append(
           element("strong", title),
-          element("small", course),
-          element("span", t(status), "badge"),
+          element("small", [course,content.semester,ar ? typeAr[content.type] || content.type : content.type].filter(Boolean).join(" · ")),
+          element("span", t(status), "badge "+status),
         );
         button.addEventListener("click", () => {
           if (!state.dirty || confirm(t("unsaved")))
@@ -428,6 +553,8 @@
       all("courses"),
     ]);
     Object.assign(state, { resources, revisions, courses });
+    filters();
+    overview();
     renderQueue();
   }
   function topics(value) {
@@ -543,9 +670,20 @@
       ),
       element("p", tr.description || data.description),
       element("p", (tr.topics?.length ? tr.topics : data.topics).join(" · ")),
-      element("small", data.credit || t("noCredit")),
+      element("small", data.credit && data.credit_permission ? data.credit : t("noCredit")),
     );
     const url = safeDrive(data.drive_url);
+    const proposal = data.course_proposal;
+    $("checks").replaceChildren();
+    for (const [label,ok] of Object.entries({
+      title:data.title, description:data.description,
+      course:data.course_id || (proposal?.code && proposal.title && proposal.college_id),
+      semester:data.semester,type:data.type, topics:data.topics.length,format:data.format,
+      language:data.languages.length,url,credit:!data.credit || data.credit_permission
+    })) {
+      const row = element("div",(ok ? "✓ " : "○ ")+t(label),ok ? "complete":"missing");
+      $("checks").append(row);
+    }
     if (url) {
       const link = element("a", t("open"));
       link.href = url;
@@ -665,8 +803,8 @@
       button("restore", true);
   }
   async function open(id) {
-    intake.clear();
     const data = await request("?kind=detail&id=" + encodeURIComponent(id));
+    intake.clear();
     state.selected = data.resource;
     state.revision =
       data.revisions.find((r) => ["draft", "submitted"].includes(r.state)) ||
@@ -717,6 +855,7 @@
     renderActions();
     preview();
     comparison();
+    navigate("editor");
     renderQueue();
   }
   function newResource() {
@@ -729,6 +868,7 @@
     $("resourceForm").hidden = false;
     $("contentFields").disabled = false;
     setContent({});
+    navigate("editor");
     ["comparisonPanel", "reviewPanel", "historyPanel"].forEach((id) => {
       $(id).hidden = true;
     });
@@ -823,6 +963,9 @@
       $("editors").append(row);
     });
   }
+  $("title").closest("label").after($("description").closest("label"));
+  $("course_id").closest("label").before(element("h3",t("course")+" · "+t("type"),"wide"));
+  $("drive_url").closest("label").before(element("h3",t("fileInfo"),"wide"));
   const intake = window.StudyHubIntake({
     state,
     request,
@@ -834,6 +977,7 @@
     refresh,
     open,
     courseName,
+    navigate, overview,
     message,
   });
   $("resourceForm").addEventListener("submit", (e) => {
@@ -863,6 +1007,13 @@
       if (state.selected) await open(state.selected.id);
       message(t("ready"));
     });
+  $("reloadItem").onclick = () => {
+    if (state.submission) {
+      if (!state.dirty || confirm(t("unsaved"))) run(()=>intake.show(state.submission.id));
+    } else if (state.selected) $("refresh").onclick();
+    else if (!state.dirty || confirm(t("unsaved"))) newResource();
+  };
+  $("reviewPanel").oninput = () => { state.dirty = true; };
   $("grantForm").onsubmit = (e) => {
     e.preventDefault();
     run(async () => {
@@ -896,7 +1047,7 @@
         state.settings.semesters.map((value) => [value, value]),
       );
       $("semester").value = selectedSemester;
-      if (state.selected && !state.dirty) await open(state.selected.id);
+      filters();
       message(t("saved"));
     });
   };
@@ -913,16 +1064,39 @@
     Object.assign(state, boot);
     await refresh();
     populateOptions();
-    $("app").hidden = false;
+    tabs[1].hidden = tabs[3].hidden = !state.isAdmin;
     $("labsAdminLink").hidden = !state.isAdmin;
-    $("adminTools").hidden = !state.isAdmin;
+
     if (state.isAdmin) {
       $("semesterValues").value = state.settings.semesters.join("\n");
       await editors();
     }
     await intake.init();
+    $("app").hidden = false;
+    history.scrollRestoration = "manual";
+    function route() {
+      const next = location.hash.slice(1);
+      if (next === "editor" && !state.busy && history.state) {
+        const {resource,submission} = history.state;
+        if (resource) return run(()=>open(resource));
+        if (submission && state.isAdmin) return run(()=>intake.show(submission));
+        if (!submission) return newResource();
+      }
+      navigate(next === "editor" ? "resources" : next,true);
+    }
+    // Handle workspace links before the shared shell's smooth-scroll handler.
+    $("app").addEventListener("click", e => {
+      const link = e.target.closest('a[href^="#"]');
+      if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!state.busy) navigate(link.hash.slice(1));
+    },true);
+    window.addEventListener("hashchange",route);
+    route();
     window.supabaseClient.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
+        $("newResource").hidden = true;
         $("app").hidden = true;
         $("signIn").hidden = false;
         message(t("signIn"));
