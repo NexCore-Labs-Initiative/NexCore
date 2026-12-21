@@ -78,13 +78,29 @@
       load(),
     );
     refresh.id = "refreshSubmissions";
-    toolbar.append(filter, refresh);
+    const search = el("input");
+    search.type = "search";
+    search.maxLength = 200;
+    search.placeholder = text("Search submission titles","ابحث في عناوين المساهمات");
+    search.setAttribute("aria-label",search.placeholder);
+    function find() {
+      offset = 0;
+      return load();
+    }
+    search.onkeydown = e => {
+      if (e.key === "Enter") h.run(find);
+    };
+    search.onsearch = () => h.run(find);
+    toolbar.append(search, button("Search","بحث",find),filter, refresh);
     notice.textContent = text(
       "Responses arrive through Apps Script. Check the Sheet's NexCore Delivery Status column for failures; run retryPendingStudyHub in the Apps Script editor to recover pending deliveries.",
       "تصل المساهمات عبر Apps Script. راجع عمود NexCore Delivery Status في الجدول لمعرفة أخطاء التسليم، وشغّل retryPendingStudyHub من محرر Apps Script لاستعادة المساهمات المعلقة.",
     );
-    panel.append(heading, toolbar, notice, deliveryInfo, queue, previous, more);
-    document.getElementById("app").prepend(panel);
+    const help = el("details");
+    help.append(el("summary",text("Delivery help","مساعدة التسليم")),notice);
+    panel.append(heading, toolbar, queue, previous, more, help);
+    document.getElementById("integration").append(deliveryInfo);
+    document.getElementById("hubTabs").after(panel);
     const review = el("section");
     review.id = "submissionReview";
     review.hidden = true;
@@ -127,9 +143,11 @@
     }
     async function load() {
       const data = await h.request(
-        `?kind=submissions&status=${filter.value}&offset=${offset}`,
+        `?kind=submissions&status=${filter.value}&offset=${offset}&q=${encodeURIComponent(search.value.trim())}`,
       );
       count.textContent = `${data.pending ?? 0}`;
+      document.getElementById("pendingTotal").textContent = count.textContent;
+      h.overview();
       deliveryInfo.textContent = data.lastImportedAt
         ? text("Last imported submission: ", "آخر مساهمة مستوردة: ") +
           new Date(data.lastImportedAt).toLocaleString(ar ? "ar-OM" : "en-GB")
@@ -176,6 +194,9 @@
         );
         if (item.source_changed)
           b.append(el("strong", text("Source changed", "تغير المصدر")));
+        const badge = el("span", item.status === "pending" ? text("Pending","معلقة") : statuses[item.status]);
+        badge.className = "badge "+item.status;
+        b.append(badge);
         queue.append(b);
       });
       if (!data.items.length)
@@ -204,7 +225,7 @@
       document.getElementById("workflowStatus").textContent =
         statuses[s.status];
       review.hidden = false;
-      notes.value = s.review_notes;
+      notes.value = s.review_notes || "";
       acknowledge.checked = false;
       acknowledgeLabel.hidden = !s.source_changed;
       details.replaceChildren();
@@ -263,11 +284,10 @@
       }
       notes.disabled = s.status !== "pending";
       acknowledge.disabled = s.status !== "pending";
+      h.navigate("editor");
       h.preview();
       actions();
-      document
-        .getElementById("editorPanel")
-        .scrollIntoView({ block: "start", behavior: "smooth" });
+
     }
     function actions() {
       const s = h.state.submission;
@@ -284,6 +304,8 @@
             act("convert"),
           ),
         );
+        target.lastElementChild.className = "primary";
+        target.children[1].className = "danger";
       } else if (s.status === "rejected")
         target.append(
           button("Reopen submission", "إعادة فتح المساهمة", () =>
@@ -405,13 +427,20 @@
       h.state.dirty = true;
     };
     return {
+      show,
+      pending: () => {
+        filter.value = "pending";
+        search.value = "";
+        h.navigate("submissions");
+        h.run(find);
+      },
       init: async () => {
         panel.hidden = !h.state.isAdmin;
         if (h.state.isAdmin) {
           try {
             await load();
           } catch (e) {
-            notice.textContent = errorText(e);
+            queue.textContent = errorText(e);
           }
         }
       },

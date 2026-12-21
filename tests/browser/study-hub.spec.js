@@ -7,6 +7,7 @@ test("signed private intake, correction, conversion and Arabic queue", async ({
   const admin = await browser.newPage();
   await session(admin, "admin");
   await admin.goto("http://127.0.0.1:4189/study-hub-admin.html");
+  await admin.locator('#hubTabs a[href="#submissions"]').click();
   await expect(admin.locator("#submissionsPanel")).toBeVisible();
   const {
     env,
@@ -151,6 +152,7 @@ test("signed private intake, correction, conversion and Arabic queue", async ({
   });
   await session(arabic, "admin");
   await arabic.goto("http://127.0.0.1:4189/ar/study-hub-admin.html");
+  await arabic.locator('#hubTabs a[href="#submissions"]').click();
   await expect(arabic.locator("#submissionsPanel")).toBeVisible();
   await expect(arabic.locator("#refreshSubmissions")).toBeEnabled();
   await expect(arabic.locator("#submissionsPanel")).toContainText(
@@ -194,6 +196,9 @@ test("editor submission, admin approval, public bilingual card, revision and arc
   await editor.goto("http://127.0.0.1:4189/study-hub-admin.html");
   await expect(editor.locator("#app")).toBeVisible();
   await expect(editor.locator("#adminTools")).toBeHidden();
+  await expect(editor.locator("#overview")).toBeVisible();
+  await expect(editor.locator('#hubTabs a[href="#administration"]')).toBeHidden();
+  await expect(editor.locator('#hubTabs a[href="#submissions"]')).toBeHidden();
   await editor.locator("#newResource").click();
   const suffix = Date.now().toString().slice(-9),
     title = "Browser resource " + suffix;
@@ -236,6 +241,7 @@ test("editor submission, admin approval, public bilingual card, revision and arc
   await session(admin, "admin");
   await admin.goto("http://127.0.0.1:4189/study-hub-admin.html");
   await expect(admin.locator("#app")).toBeVisible();
+  await admin.locator('#hubTabs a[href="#resources"]').click();
   await admin
     .locator("#queue")
     .getByRole("button", { name: new RegExp(title) })
@@ -246,7 +252,7 @@ test("editor submission, admin approval, public bilingual card, revision and arc
     .getByRole("button", { name: "Return to editor" })
     .click();
   await expect(admin.locator("#workflowStatus")).toHaveText("Draft");
-  await editor.locator("#refresh").click();
+  await editor.locator("#reloadItem").click();
   await expect(editor.locator("#title")).toBeEnabled();
   await editor.locator("#description").fill("Expanded reviewed study guide.");
   await editor
@@ -256,7 +262,7 @@ test("editor submission, admin approval, public bilingual card, revision and arc
   await expect(editor.locator("#workflowStatus")).toContainText(
     "Awaiting review",
   );
-  await admin.locator("#refresh").click();
+  await admin.locator("#reloadItem").click();
   await expect(admin.locator("#reviewPanel")).toBeVisible();
   await admin.locator("#reviewConfirmed").check();
   await admin
@@ -279,7 +285,7 @@ test("editor submission, admin approval, public bilingual card, revision and arc
     "href",
     new RegExp("browser_" + suffix),
   );
-  await editor.locator("#refresh").click();
+  await editor.locator("#reloadItem").click();
   await editor
     .locator("#actions")
     .getByRole("button", { name: "Prepare revision" })
@@ -301,7 +307,7 @@ test("editor submission, admin approval, public bilingual card, revision and arc
   await expect(editor.locator("#workflowStatus")).toContainText(
     "Awaiting review",
   );
-  await admin.locator("#refresh").click();
+  await admin.locator("#reloadItem").click();
   await admin.locator("#reviewConfirmed").check();
   await admin
     .locator("#actions")
@@ -334,7 +340,7 @@ test("Arabic mobile workspace and ordinary-user denial", async ({
   await session(page, "admin");
   await page.goto("http://127.0.0.1:4189/ar/study-hub-admin.html");
   await expect(page.locator("#app")).toBeVisible();
-  await expect(page.locator("h1")).toHaveText("مساحة إدارة الموارد");
+  await expect(page.locator("h1")).toHaveText("مساحة عمل Study Hub");
   await page.locator("#newResource").click();
   expect(
     await page.evaluate(
